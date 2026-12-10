@@ -681,28 +681,42 @@
             }
         });
 
+        // 自動判斷檔案編碼：先嘗試 UTF-8，失敗則改用 Big5（Excel／儀器常見的繁中編碼）
+        function decodeCSVBuffer(buffer) {
+            try {
+                return new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+            } catch (e) {
+                return new TextDecoder('big5').decode(buffer);
+            }
+        }
+
         function loadAndPlotCSV(file) {
             loading.classList.add('active');
             errorDiv.classList.remove('active');
             emptyState.style.display = 'none';
 
-            Papa.parse(file, {
-                complete: function(results) {
-                    try {
-                        plotData(results.data);
+            file.arrayBuffer().then(function(buffer) {
+                const text = decodeCSVBuffer(buffer);
+                Papa.parse(text, {
+                    complete: function(results) {
+                        try {
+                            plotData(results.data);
+                            loading.classList.remove('active');
+                            sidebar.classList.add('active');
+                        } catch (error) {
+                            showError('資料解析錯誤: ' + error.message);
+                            loading.classList.remove('active');
+                        }
+                    },
+                    error: function(error) {
+                        showError('檔案讀取錯誤: ' + error.message);
                         loading.classList.remove('active');
-                        sidebar.classList.add('active');
-                    } catch (error) {
-                        showError('資料解析錯誤: ' + error.message);
-                        loading.classList.remove('active');
-                    }
-                },
-                error: function(error) {
-                    showError('檔案讀取錯誤: ' + error.message);
-                    loading.classList.remove('active');
-                },
-                skipEmptyLines: true,
-                encoding: 'CP1252'
+                    },
+                    skipEmptyLines: true
+                });
+            }).catch(function(error) {
+                showError('檔案讀取錯誤: ' + error.message);
+                loading.classList.remove('active');
             });
         }
 
@@ -712,9 +726,7 @@
             }
 
             const headers = data[0].map(h => {
-                let header = h.trim();
-                header = header.replace(/£\[/g, 'Ω');
-                return header;
+                return h.trim();
             });
             
             const xLabel = headers[0];
@@ -904,15 +916,29 @@
             
             var updateObj = {};
             
+            // 對數軸的 range 在 Plotly 中要用 log10 後的值（例如 1～10 要送 [0, 1]）
+            function toAxisRange(minVal, maxVal, axisType, axisName) {
+                if (axisType !== 'log') return [minVal, maxVal];
+                if (minVal <= 0 || maxVal <= 0) {
+                    alert(axisName + ' 軸為對數座標，範圍必須大於 0');
+                    return null;
+                }
+                return [Math.log10(minVal), Math.log10(maxVal)];
+            }
+
             if (!isNaN(xMinVal) && !isNaN(xMaxVal)) {
-                updateObj['xaxis.range'] = [xMinVal, xMaxVal];
+                const xRange = toAxisRange(xMinVal, xMaxVal, currentXAxisType, 'X');
+                if (!xRange) return;
+                updateObj['xaxis.range'] = xRange;
                 updateObj['xaxis.autorange'] = false;
             } else {
                 updateObj['xaxis.autorange'] = true;
             }
             
             if (!isNaN(yMinVal) && !isNaN(yMaxVal)) {
-                updateObj['yaxis.range'] = [yMinVal, yMaxVal];
+                const yRange = toAxisRange(yMinVal, yMaxVal, currentYAxisType, 'Y');
+                if (!yRange) return;
+                updateObj['yaxis.range'] = yRange;
                 updateObj['yaxis.autorange'] = false;
             } else {
                 updateObj['yaxis.autorange'] = true;
@@ -1001,7 +1027,8 @@
                     traces: currentTraces,
                     layout: currentLayout,
                     config: currentConfig,
-                    fileName: originalFileName || '圖表'
+                    fileName: originalFileName || '圖表',
+                    title: chartTitle.textContent || originalFileName || '圖表'
                 };
                 
                 // 收集當前軸範圍設定
@@ -1052,29 +1079,38 @@
             }
         }
 
+        // 將 JSON 安全地嵌入腳本區塊：避免資料中的 script 結束標籤等字元提前結束腳本
+        function escapeJSONForScript(json) {
+            return json
+                .replace(/</g, '\\u003c')
+                .replace(/>/g, '\\u003e')
+                .replace(/\u2028/g, '\\u2028')
+                .replace(/\u2029/g, '\\u2029');
+        }
+
         function generateHTMLWithEmbeddedData(embeddedData, embeddedRange, embeddedAxisTypes) {
             try {
                 // 安全地序列化數據
-                const safeData = JSON.stringify(embeddedData, function(key, value) {
+                const safeData = escapeJSONForScript(JSON.stringify(embeddedData, function(key, value) {
                     if (typeof value === 'function' || value === undefined) {
                         return null;
                     }
                     return value;
-                }, 2);
+                }, 2));
                 
-                const safeRange = JSON.stringify(embeddedRange, function(key, value) {
+                const safeRange = escapeJSONForScript(JSON.stringify(embeddedRange, function(key, value) {
                     if (typeof value === 'function' || value === undefined) {
                         return null;
                     }
                     return value;
-                }, 2);
+                }, 2));
                 
-                const safeAxisTypes = JSON.stringify(embeddedAxisTypes, function(key, value) {
+                const safeAxisTypes = escapeJSONForScript(JSON.stringify(embeddedAxisTypes, function(key, value) {
                     if (typeof value === 'function' || value === undefined) {
                         return null;
                     }
                     return value;
-                }, 2);
+                }, 2));
                 
                 // 獲取當前 HTML 內容
                 let html = document.documentElement.outerHTML;
@@ -1086,8 +1122,11 @@
                 html = html.replace(/\/\/ 自動載入嵌入數據[\s\S]*?if \(typeof embeddedChartData[^}]+}\s*/g, '');
                 
                 // 步驟 3: 建立要插入的 JavaScript 代碼
+                // 標記字串拆開組合，避免上面的移除規則把這段範本本身也刪掉（否則再次另存會遺失資料）
+                const EMBED_BEGIN = '// === 嵌入的' + '數據 ===';
+                const EMBED_END = '// === 嵌入代碼' + '結束 ===';
                 const dataScript = `
-        // === 嵌入的數據 ===
+        ${EMBED_BEGIN}
         let embeddedChartData = ${safeData};
         let embeddedAxisRange = ${safeRange};
         let embeddedAxisTypes = ${safeAxisTypes};
@@ -1127,8 +1166,9 @@
                 const chartTitleElem = document.getElementById('chartTitle');
                 const titleInputElem = document.getElementById('titleInput');
                 if (chartTitleElem && titleInputElem) {
-                    chartTitleElem.textContent = originalFileName;
-                    titleInputElem.value = originalFileName;
+                    const savedTitle = embeddedChartData.title || originalFileName;
+                    chartTitleElem.textContent = savedTitle;
+                    titleInputElem.value = savedTitle;
                     chartTitleElem.style.display = 'inline-block';
                 }
                 
@@ -1164,6 +1204,12 @@
             }
         }
 
+        // 對數軸的 range 是 log10 值，填回輸入框時要換算回實際數值
+        function displayRangeValue(v, axisType) {
+            var real = axisType === 'log' ? Math.pow(10, v) : v;
+            return String(Number(real.toPrecision(6)));
+        }
+
         function applyEmbeddedRange() {
             if (!embeddedAxisRange) return;
             const plotDivElem = document.getElementById('plotDiv');
@@ -1183,8 +1229,8 @@
                             updateObj['xaxis.autorange'] = false;
                             
                             if (xMinElem && xMaxElem) {
-                                xMinElem.value = embeddedAxisRange.xaxis.range[0].toFixed(4);
-                                xMaxElem.value = embeddedAxisRange.xaxis.range[1].toFixed(4);
+                                xMinElem.value = displayRangeValue(embeddedAxisRange.xaxis.range[0], embeddedAxisTypes && embeddedAxisTypes.xAxisType);
+                                xMaxElem.value = displayRangeValue(embeddedAxisRange.xaxis.range[1], embeddedAxisTypes && embeddedAxisTypes.xAxisType);
                             }
                         }
                     }
@@ -1195,8 +1241,8 @@
                             updateObj['yaxis.autorange'] = false;
                             
                             if (yMinElem && yMaxElem) {
-                                yMinElem.value = embeddedAxisRange.yaxis.range[0].toFixed(4);
-                                yMaxElem.value = embeddedAxisRange.yaxis.range[1].toFixed(4);
+                                yMinElem.value = displayRangeValue(embeddedAxisRange.yaxis.range[0], embeddedAxisTypes && embeddedAxisTypes.yAxisType);
+                                yMaxElem.value = displayRangeValue(embeddedAxisRange.yaxis.range[1], embeddedAxisTypes && embeddedAxisTypes.yAxisType);
                             }
                         }
                     }
@@ -1219,7 +1265,7 @@
                 loadEmbeddedData();
             }
         }
-        // === 嵌入代碼結束 ===
+        ${EMBED_END}
 `;
                 
                 // 步驟 4: 在第一個 <script> 標籤後插入數據腳本
@@ -1227,7 +1273,9 @@
                 const match = html.match(scriptStartPattern);
                 
                 if (match) {
-                    html = html.replace(scriptStartPattern, '$1' + dataScript + '\n        $2');
+                    html = html.replace(scriptStartPattern, function(_, p1, p2) {
+                        return p1 + dataScript + '\n        ' + p2;
+                    });
                 } else {
                     console.error('找不到插入點');
                     throw new Error('無法找到合適的腳本插入位置');

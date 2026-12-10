@@ -976,28 +976,42 @@
             }
         });
 
+        // 自動判斷檔案編碼：先嘗試 UTF-8，失敗則改用 Big5（Excel／儀器常見的繁中編碼）
+        function decodeCSVBuffer(buffer) {
+            try {
+                return new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+            } catch (e) {
+                return new TextDecoder('big5').decode(buffer);
+            }
+        }
+
         function loadAndPlotCSV(file) {
             loading.classList.add('active');
             errorDiv.classList.remove('active');
             emptyState.style.display = 'none';
 
-            Papa.parse(file, {
-                complete: function(results) {
-                    try {
-                        plotData(results.data);
+            file.arrayBuffer().then(function(buffer) {
+                const text = decodeCSVBuffer(buffer);
+                Papa.parse(text, {
+                    complete: function(results) {
+                        try {
+                            plotData(results.data);
+                            loading.classList.remove('active');
+                            sidebar.classList.add('active');
+                        } catch (error) {
+                            showError('資料解析錯誤: ' + error.message);
+                            loading.classList.remove('active');
+                        }
+                    },
+                    error: function(error) {
+                        showError('檔案讀取錯誤: ' + error.message);
                         loading.classList.remove('active');
-                        sidebar.classList.add('active');
-                    } catch (error) {
-                        showError('資料解析錯誤: ' + error.message);
-                        loading.classList.remove('active');
-                    }
-                },
-                error: function(error) {
-                    showError('檔案讀取錯誤: ' + error.message);
-                    loading.classList.remove('active');
-                },
-                skipEmptyLines: true,
-                encoding: 'CP1252'
+                    },
+                    skipEmptyLines: true
+                });
+            }).catch(function(error) {
+                showError('檔案讀取錯誤: ' + error.message);
+                loading.classList.remove('active');
             });
         }
 
@@ -1007,9 +1021,7 @@
             }
 
             const headers = data[0].map(h => {
-                let header = h.trim();
-                header = header.replace(/£\[/g, 'Ω');
-                return header;
+                return h.trim();
             });
             
             const xLabel = headers[0];
@@ -1293,12 +1305,13 @@
                         continue;
                     }
                     
-                    var closest = findClosestPoint(trace.x, trace.y, y, 'y');
-                    if (closest) {
+                    // 找出曲線穿越此 Y 值的所有位置（線性內插）
+                    var crossings = findYCrossings(trace.x, trace.y, y);
+                    for (var c = 0; c < crossings.length; c++) {
                         dataPoints.push({
                             name: trace.name,
-                            x: closest.x,
-                            y: closest.y,
+                            x: crossings[c].x,
+                            y: crossings[c].y,
                             color: trace.line.color || '#1f77b4'
                         });
                     }
@@ -1326,29 +1339,26 @@
             updateMarkerTable();
         }
         
-        // 找最接近的點
+        // 判斷是否為有效數值（空白格會是 null，不能當成 0）
+        function isValidNumber(v) {
+            return typeof v === 'number' && isFinite(v);
+        }
+
+        // 找最接近的點（略過空值）
         function findClosestPoint(xData, yData, targetValue, axis) {
             var minDiff = Infinity;
             var closestIndex = -1;
-            
-            if (axis === 'x') {
-                for (var i = 0; i < xData.length; i++) {
-                    var diff = Math.abs(xData[i] - targetValue);
-                    if (diff < minDiff) {
-                        minDiff = diff;
-                        closestIndex = i;
-                    }
-                }
-            } else {
-                for (var i = 0; i < yData.length; i++) {
-                    var diff = Math.abs(yData[i] - targetValue);
-                    if (diff < minDiff) {
-                        minDiff = diff;
-                        closestIndex = i;
-                    }
+            var refData = axis === 'x' ? xData : yData;
+
+            for (var i = 0; i < refData.length; i++) {
+                if (!isValidNumber(xData[i]) || !isValidNumber(yData[i])) continue;
+                var diff = Math.abs(refData[i] - targetValue);
+                if (diff < minDiff) {
+                    minDiff = diff;
+                    closestIndex = i;
                 }
             }
-            
+
             if (closestIndex >= 0) {
                 return {
                     x: xData[closestIndex],
@@ -1356,6 +1366,34 @@
                 };
             }
             return null;
+        }
+
+        // 找出曲線穿越 targetY 的所有位置（相鄰兩點線性內插，類似 MATLAB interp1）
+        function findYCrossings(xData, yData, targetY) {
+            var results = [];
+            var n = Math.min(xData.length, yData.length);
+            for (var i = 0; i < n; i++) {
+                var x0 = xData[i], y0 = yData[i];
+                if (!isValidNumber(x0) || !isValidNumber(y0)) continue;
+
+                // 資料點剛好等於目標值
+                if (y0 === targetY) {
+                    results.push({ x: x0, y: y0 });
+                    continue;
+                }
+
+                if (i + 1 >= n) continue;
+                var x1 = xData[i + 1], y1 = yData[i + 1];
+                if (!isValidNumber(x1) || !isValidNumber(y1)) continue;
+                if (y1 === targetY) continue; // 下一輪會當作「剛好等於」處理
+
+                // 兩點分別在目標值兩側 → 有交叉
+                if ((y0 - targetY) * (y1 - targetY) < 0) {
+                    var t = (targetY - y0) / (y1 - y0);
+                    results.push({ x: x0 + t * (x1 - x0), y: targetY });
+                }
+            }
+            return results;
         }
         
         // 移除單個 marker
@@ -1401,6 +1439,16 @@
             }
         }
         
+        // 將文字轉成可安全放進 HTML 的形式（避免 CSV 欄位名稱被當成程式碼執行）
+        function escapeHtml(text) {
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         // 更新 Marker 表格
         function updateMarkerTable() {
             var markerKeys = Object.keys(fixedMarkers);
@@ -1459,7 +1507,7 @@
                         html += '<td rowspan="' + sortedDataPoints.length + '" class="marker-header-cell" style="background-color: ' + markerColor + '; color: white; text-align: center;">' + markerLabel + '</td>';
                         html += '<td rowspan="' + sortedDataPoints.length + '" class="marker-header-cell" style="text-align: center; cursor: pointer;" ondblclick="editMarkerPosition(\'' + marker.id + '\')" title="雙擊編輯位置">' + positionValue + '</td>';
                     }
-                    html += '<td style="border-left: 3px solid ' + point.color + ';">' + point.name + '</td>';
+                    html += '<td style="border-left: 3px solid ' + escapeHtml(point.color) + ';">' + escapeHtml(point.name) + '</td>';
                     html += '<td style="font-family: monospace; font-weight: bold;">' + valueToShow + '</td>';
                     if (j === 0) {
                         html += '<td rowspan="' + sortedDataPoints.length + '" style="text-align: center;">';
@@ -1735,6 +1783,7 @@
                     layout: currentLayout,
                     config: currentConfig,
                     fileName: originalFileName || '圖表',
+                    title: chartTitle.textContent || originalFileName || '圖表',
                     markers: fixedMarkers,
                     globalSortMode: globalSortMode,
                     markerIdCounter: markerIdCounter
@@ -1779,29 +1828,41 @@
             }
         }
 
+        // 將 JSON 安全地嵌入腳本區塊：避免資料中的 script 結束標籤等字元提前結束腳本
+        function escapeJSONForScript(json) {
+            return json
+                .replace(/</g, '\\u003c')
+                .replace(/>/g, '\\u003e')
+                .replace(/\u2028/g, '\\u2028')
+                .replace(/\u2029/g, '\\u2029');
+        }
+
         function generateHTMLWithEmbeddedData(embeddedData, embeddedRange) {
             try {
-                const safeData = JSON.stringify(embeddedData, function(key, value) {
+                const safeData = escapeJSONForScript(JSON.stringify(embeddedData, function(key, value) {
                     if (typeof value === 'function' || value === undefined) {
                         return null;
                     }
                     return value;
-                }, 2);
+                }, 2));
                 
-                const safeRange = JSON.stringify(embeddedRange, function(key, value) {
+                const safeRange = escapeJSONForScript(JSON.stringify(embeddedRange, function(key, value) {
                     if (typeof value === 'function' || value === undefined) {
                         return null;
                     }
                     return value;
-                }, 2);
+                }, 2));
                 
                 let html = document.documentElement.outerHTML;
                 
                 html = html.replace(/\/\/ === 嵌入的數據 ===[\s\S]*?\/\/ === 嵌入代碼結束 ===\s*/g, '');
                 html = html.replace(/\/\/ 自動載入嵌入數據[\s\S]*?if \(typeof embeddedChartData[^}]+}\s*/g, '');
                 
+                // 標記字串拆開組合，避免上面的移除規則把這段範本本身也刪掉（否則再次另存會遺失資料）
+                const EMBED_BEGIN = '// === 嵌入的' + '數據 ===';
+                const EMBED_END = '// === 嵌入代碼' + '結束 ===';
                 const dataScript = `
-        // === 嵌入的數據 ===
+        ${EMBED_BEGIN}
         let embeddedChartData = ${safeData};
         let embeddedAxisRange = ${safeRange};
         let isEmbeddedVersion = true;
@@ -1829,8 +1890,9 @@
                 const chartTitleElem = document.getElementById('chartTitle');
                 const titleInputElem = document.getElementById('titleInput');
                 if (chartTitleElem && titleInputElem) {
-                    chartTitleElem.textContent = originalFileName;
-                    titleInputElem.value = originalFileName;
+                    const savedTitle = embeddedChartData.title || originalFileName;
+                    chartTitleElem.textContent = savedTitle;
+                    titleInputElem.value = savedTitle;
                     chartTitleElem.style.display = 'inline-block';
                 }
                 
@@ -1925,14 +1987,16 @@
                 loadEmbeddedData();
             }
         }
-        // === 嵌入代碼結束 ===
+        ${EMBED_END}
 `;
                 
                 const scriptStartPattern = /(<script>\s*)(const fileInput|let currentLayout|var fixedMarkers)/;
                 const match = html.match(scriptStartPattern);
                 
                 if (match) {
-                    html = html.replace(scriptStartPattern, '$1' + dataScript + '\n        $2');
+                    html = html.replace(scriptStartPattern, function(_, p1, p2) {
+                        return p1 + dataScript + '\n        ' + p2;
+                    });
                 } else {
                     console.error('找不到插入點');
                     throw new Error('無法找到合適的腳本插入位置');
