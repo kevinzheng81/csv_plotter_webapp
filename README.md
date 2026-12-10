@@ -3,6 +3,11 @@
 ## 📋 功能特色
 
 - 📊 支援 CSV 檔案上傳與即時視覺化
+- 📂 同時載入多個 CSV 疊圖比較（可隨時加入／移除檔案）
+- 🎨 自訂每條曲線的顏色、線型、線寬，以及顯示／隱藏
+- ⛰️ 自動找峰值／谷值（最大／最小值，或類似 MATLAB findpeaks 的局部極值）
+- 🚦 規格線（Limit line，上限／下限，可水平或多點折線），自動判定 Pass/Fail 並標出超規點
+- 📋 Marker、峰值、Pass/Fail 結果表格可一鍵複製（貼到 Excel）或匯出 CSV
 - 🎯 多種滑鼠懸停模式（最近數據、X/Y Marker）
 - 📐 支援線性/對數座標軸切換
 - 📏 自訂 X/Y 軸範圍（X 軸支援 SI 單位前綴：m, u, n, p）
@@ -15,8 +20,8 @@
 
 ### 線上版本
 
-- **基本版：** [https://kevinzheng81.github.io/csv_plotter_webapp/csv_plotter_webapp.html](https://kevinzheng81.github.io/csv_plotter_webapp/csv_plotter_webapp.html)
-- **對數座標版：** [https://kevinzheng81.github.io/csv_plotter_webapp/csv_plotter_webapp_with_log.html](https://kevinzheng81.github.io/csv_plotter_webapp/csv_plotter_webapp_with_log.html)
+- [https://kevinzheng81.github.io/csv_plotter_webapp/csv_plotter_webapp.html](https://kevinzheng81.github.io/csv_plotter_webapp/csv_plotter_webapp.html)
+- 原本的對數座標版已合併進主版本，舊網址 `csv_plotter_webapp_with_log.html` 會自動轉到主版本。
 
 ### 離線使用
 
@@ -44,11 +49,12 @@ Frequency (GHz),1L_1R (dB),2L_2R (dB),PCIE6_spec,dB
 - 第一列為標題（第一欄 = X軸，最後一欄 = Y軸，中間 = 各曲線名稱）
 - 數據列最後一欄可留空
 - 檔案編碼自動判斷：支援 UTF-8 與 Big5（Excel 繁中預設）
-- 包含 "spec" 的曲線會自動以粉紅色虛線顯示
+- 包含 "spec" 的曲線會自動以粉紅色虛線顯示，並可設為上限／下限判定 Pass/Fail
+- 若最後一欄含有數字，會被當作一般曲線（Y 軸標籤留白）
 
-## 🎨 座標軸類型（對數座標版限定）
+## 🎨 座標軸類型
 
-**對數座標版**支援 X/Y 軸分別切換為：
+支援 X/Y 軸分別切換為：
 
 - **線性軸：** 一般等間距刻度（10, 20, 30, 40...）
 - **對數軸：** 以 10 的次方顯示（10⁰, 10¹, 10², 10³...）
@@ -60,7 +66,7 @@ Frequency (GHz),1L_1R (dB),2L_2R (dB),PCIE6_spec,dB
 ## 💻 技術說明
 
 - 純前端應用，所有資料處理都在本地完成
-- 使用 Plotly.js 2.27.0 和 PapaParse 5.4.1
+- 使用 Plotly.js 4.3.1 和 PapaParse 5.4.1
 - 支援 Chrome、Edge、Firefox、Safari
 
 ## 📄 授權

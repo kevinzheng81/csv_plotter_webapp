@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CSV 資料圖表顯示</title>
-    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <script src="https://cdn.plot.ly/plotly-4.3.1.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
     <style>
         * {
@@ -166,7 +166,7 @@
         }
 
         .sidebar {
-            width: 280px;
+            width: 340px;
             background: #f8f9fa;
             padding: 20px;
             border-right: 1px solid #dee2e6;
@@ -278,7 +278,7 @@
         .chart-container {
             flex: 1;
             min-width: 0;
-            max-width: calc(100% - 300px);
+            max-width: calc(100% - 360px);
         }
         
         #plotDiv {
@@ -548,6 +548,136 @@
                 font-size: 1.3em;
             }
         }
+
+        /* ===== 新增功能樣式 ===== */
+        details.sidebar-section > summary {
+            font-size: 1em;
+            font-weight: bold;
+            color: #333;
+            cursor: pointer;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #667eea;
+            margin-bottom: 12px;
+            list-style-position: inside;
+        }
+        details.sidebar-section:not([open]) > summary {
+            margin-bottom: 0;
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+        .small-btn {
+            padding: 6px 10px;
+            border: none;
+            border-radius: 4px;
+            background: #667eea;
+            color: white;
+            cursor: pointer;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+        .small-btn:hover { filter: brightness(0.92); }
+        .small-btn.gray { background: #6c757d; }
+        .small-btn.green { background: #28a745; }
+        .small-btn.teal { background: #17a2b8; }
+        .small-btn.red { background: #dc3545; }
+        .btn-row {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+        .file-row, .trace-row, .limit-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 0;
+            font-size: 12px;
+            border-bottom: 1px dashed #eee;
+        }
+        .file-row .name, .trace-row .name, .limit-row .name {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .trace-row input[type="color"] {
+            width: 28px;
+            height: 22px;
+            padding: 0;
+            border: 1px solid #ccc;
+            background: none;
+            cursor: pointer;
+        }
+        .trace-row select, .form-grid select, .form-grid input {
+            font-size: 12px;
+            padding: 3px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+        }
+        .trace-group-title {
+            font-size: 12px;
+            font-weight: bold;
+            color: #667eea;
+            margin-top: 8px;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 90px 1fr;
+            gap: 6px;
+            align-items: center;
+            font-size: 12px;
+            margin-bottom: 6px;
+        }
+        .form-grid input[type="text"], .form-grid input[type="number"], .form-grid select {
+            width: 100%;
+        }
+        .hint {
+            font-size: 11px;
+            color: #777;
+            margin-top: 4px;
+            line-height: 1.5;
+        }
+        .result-section {
+            margin-bottom: 25px;
+        }
+        .table-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+        .table-toolbar h4 {
+            color: #667eea;
+            margin: 0;
+        }
+        .verdict {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 12px;
+            color: white;
+            font-weight: bold;
+            font-size: 12px;
+        }
+        .verdict.pass { background: #28a745; }
+        .verdict.fail { background: #dc3545; }
+        .verdict.na { background: #6c757d; }
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 10px 18px;
+            border-radius: 6px;
+            font-size: 14px;
+            z-index: 2000;
+            display: none;
+        }
+        .toast.active { display: block; }
     </style>
 </head>
 <body>
@@ -556,15 +686,19 @@
             <h1>📊 CSV 資料圖表顯示器</h1>
             <button class="help-button" onclick="openHelpModal()" title="使用說明">❓</button>
         </div>
-        
+
         <div class="controls">
             <div class="file-input-wrapper">
-                <button class="btn">📁 選擇 CSV 檔案</button>
-                <input type="file" id="fileInput" accept=".csv">
+                <button class="btn">📁 開啟 CSV（可多選）</button>
+                <input type="file" id="fileInput" accept=".csv,.txt" multiple>
+            </div>
+            <div class="file-input-wrapper" id="addFileWrapper" style="margin-left: 10px; display: none;">
+                <button class="btn" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%);">➕ 加入 CSV 疊圖</button>
+                <input type="file" id="addFileInput" accept=".csv,.txt" multiple>
             </div>
             <div class="file-info" id="fileInfo">尚未選擇檔案</div>
         </div>
-        
+
         <div class="loading" id="loading">⏳ 正在載入資料...</div>
         <div class="error" id="error"></div>
 
@@ -572,12 +706,32 @@
             <div id="chartTitle" style="display: none;">圖表標題 (雙擊編輯)</div>
             <input type="text" id="titleInput" value="圖表標題">
         </div>
-        
+
         <div class="main-content">
             <div class="sidebar" id="sidebar">
+                <!-- 已載入檔案 -->
+                <details class="sidebar-section" open>
+                    <summary>📂 已載入檔案</summary>
+                    <div id="fileList"></div>
+                    <div class="btn-row">
+                        <button class="small-btn gray" onclick="clearAllData()">全部移除</button>
+                    </div>
+                </details>
+
+                <!-- 曲線設定 -->
+                <details class="sidebar-section" open>
+                    <summary>🎨 曲線設定（顏色／線型／顯示）</summary>
+                    <div class="btn-row" style="margin-top: 0; margin-bottom: 6px;">
+                        <button class="small-btn" onclick="setAllVisible(true)">全部顯示</button>
+                        <button class="small-btn gray" onclick="setAllVisible(false)">全部隱藏</button>
+                        <button class="small-btn teal" onclick="styleByFile()" title="同名欄位使用相同顏色，不同檔案用不同線型，方便疊圖比較">依檔案分線型</button>
+                    </div>
+                    <div id="traceList"></div>
+                </details>
+
                 <!-- Hover 模式控制 -->
-                <div class="sidebar-section">
-                    <h3>🎯 滑鼠懸停模式</h3>
+                <details class="sidebar-section" open>
+                    <summary>🎯 滑鼠懸停模式</summary>
                     <div class="hover-control">
                         <div class="hover-buttons">
                             <button id="hoverClosest" class="hover-button active" onclick="setHoverMode('closest')">最近數據</button>
@@ -586,36 +740,103 @@
                             <button id="hoverFalse" class="hover-button" onclick="setHoverMode(false)">關閉懸停</button>
                         </div>
                     </div>
-                </div>
+                </details>
+
+                <!-- 座標軸類型 -->
+                <details class="sidebar-section" open>
+                    <summary>📐 座標軸類型</summary>
+                    <div class="axis-control">
+                        <label>X 軸</label>
+                        <div class="hover-buttons">
+                            <button id="xLinear" class="hover-button active" onclick="setAxisScale('x', 'linear')">線性</button>
+                            <button id="xLog" class="hover-button" onclick="setAxisScale('x', 'log')">對數</button>
+                        </div>
+                    </div>
+                    <div class="axis-control">
+                        <label>Y 軸</label>
+                        <div class="hover-buttons">
+                            <button id="yLinear" class="hover-button active" onclick="setAxisScale('y', 'linear')">線性</button>
+                            <button id="yLog" class="hover-button" onclick="setAxisScale('y', 'log')">對數</button>
+                        </div>
+                    </div>
+                </details>
 
                 <!-- 軸範圍設定 -->
-                <div class="sidebar-section">
-                    <h3>📏 軸範圍設定</h3>
+                <details class="sidebar-section" open>
+                    <summary>📏 軸範圍設定</summary>
                     <div class="axis-control">
                         <label>X 軸範圍</label>
                         <div class="range-inputs">
-                            <input type="text" id="xMin" placeholder="最小值 (例: 1m, 500u, 1.5n)" step="any">
-                            <input type="text" id="xMax" placeholder="最大值 (例: 10m, 2u, 5n)" step="any">
+                            <input type="text" id="xMin" placeholder="最小值 (例: 1m, 500u, 1.5n)">
+                            <input type="text" id="xMax" placeholder="最大值 (例: 10m, 2u, 5n)">
                         </div>
                     </div>
                     <div class="axis-control">
                         <label>Y 軸範圍</label>
                         <div class="range-inputs">
-                            <input type="number" id="yMin" placeholder="最小值" step="any">
-                            <input type="number" id="yMax" placeholder="最大值" step="any">
+                            <input type="text" id="yMin" placeholder="最小值">
+                            <input type="text" id="yMax" placeholder="最大值">
                         </div>
                     </div>
                     <button class="apply-btn" id="applyRange">套用範圍</button>
                     <button class="apply-btn" id="resetRange" style="background: #6c757d; margin-top: 5px;">重設範圍</button>
-                </div>
+                </details>
+
+                <!-- 峰值／谷值 -->
+                <details class="sidebar-section" open>
+                    <summary>⛰️ 自動找峰值／谷值</summary>
+                    <div class="form-grid">
+                        <label for="peakTarget">曲線</label>
+                        <select id="peakTarget"></select>
+                        <label for="peakKind">類型</label>
+                        <select id="peakKind">
+                            <option value="max">最大值</option>
+                            <option value="min">最小值</option>
+                            <option value="peaks">峰值（局部最高點）</option>
+                            <option value="valleys">谷值（局部最低點）</option>
+                        </select>
+                        <label for="peakCount">每條最多</label>
+                        <input type="number" id="peakCount" value="3" min="1" step="1">
+                        <label for="peakProminence">最小突出量</label>
+                        <input type="number" id="peakProminence" value="0" min="0" step="any">
+                    </div>
+                    <label style="font-size: 12px;"><input type="checkbox" id="peakInView"> 只在目前畫面的 X 範圍內找</label>
+                    <div class="btn-row">
+                        <button class="small-btn" onclick="runPeakSearch()">尋找</button>
+                        <button class="small-btn gray" onclick="clearPeaks()">清除</button>
+                    </div>
+                    <div class="hint">「峰值／谷值」的邏輯和 MATLAB 的 findpeaks 類似：「最小突出量」等於 MinPeakProminence，用來濾掉雜訊造成的小突起；「每條最多」等於 NPeaks（依高度排序）。</div>
+                </details>
+
+                <!-- 規格線 -->
+                <details class="sidebar-section" open>
+                    <summary>🚦 規格線（Limit line）與 Pass/Fail</summary>
+                    <div class="form-grid">
+                        <label for="limitName">名稱</label>
+                        <input type="text" id="limitName" placeholder="例: IL spec">
+                        <label for="limitType">類型</label>
+                        <select id="limitType">
+                            <option value="lower">下限（數值要 ≥ 規格）</option>
+                            <option value="upper">上限（數值要 ≤ 規格）</option>
+                        </select>
+                        <label for="limitPoints">規格點</label>
+                        <input type="text" id="limitPoints" placeholder="例: -1.5 或 0,-1; 10,-2; 20,-3">
+                    </div>
+                    <div class="btn-row">
+                        <button class="small-btn" onclick="addLimitFromForm()">新增規格線</button>
+                    </div>
+                    <div class="hint">只填一個數字＝整段水平線；或填「X,Y; X,Y; …」多個轉折點，中間用直線連起來（類似 MATLAB interp1）。X 可用 SI 前綴，例：1G,-1; 10G,-3。</div>
+                    <div id="limitList" style="margin-top: 8px;"></div>
+                    <div id="specRoleList" style="margin-top: 8px;"></div>
+                </details>
 
                 <!-- 另存檔案 -->
-                <div class="sidebar-section">
-                    <h3>💾 另存檔案</h3>
+                <details class="sidebar-section" open>
+                    <summary>💾 另存檔案</summary>
                     <button class="apply-btn" id="saveHTML" style="background: #28a745;">另存為 HTML</button>
                     <button class="apply-btn" id="saveJPG" style="background: #17a2b8; margin-top: 5px;">另存為 JPG</button>
                     <div id="saveStatus" style="font-size: 0.85em; color: #666; margin-top: 10px; min-height: 20px;"></div>
-                </div>
+                </details>
             </div>
 
             <div class="chart-container">
@@ -632,28 +853,33 @@
             </div>
         </div>
 
-        <!-- Marker 數值表區域 -->
-        <div id="markerTableContainer" style="margin-top: 30px; border-top: 2px solid #667eea; padding-top: 20px; padding-left: 30px; padding-right: 30px; padding-bottom: 20px;">
+        <!-- 結果區域 -->
+        <div id="markerTableContainer" style="margin-top: 30px; border-top: 2px solid #667eea; padding: 20px 30px;">
+            <div id="limitResultSection" class="result-section" style="display: none;"></div>
+            <div id="peakResultSection" class="result-section" style="display: none;"></div>
+
             <h3 style="color: #333; margin-bottom: 15px;">固定 Marker 數值表</h3>
-            
+
             <!-- 批量輸入 Marker 區域 -->
             <div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px; margin-bottom: 20px; border: 1px solid #dee2e6;">
                 <h4 style="color: #333; margin-top: 0; margin-bottom: 10px; font-size: 14px;">批量新增 Marker</h4>
                 <div style="display: flex; gap: 10px; align-items: center;">
-                    <input type="text" id="batchMarkerInput" placeholder="例如: X:10,20,30 或 Y:-10,-20,-30" 
+                    <input type="text" id="batchMarkerInput" placeholder="例如: X:10,20,30 或 Y:-10,-20,-30"
                            style="flex: 1; padding: 8px; border: 1px solid #ced4da; border-radius: 3px; font-size: 13px;">
                     <button onclick="addBatchMarkers()" style="padding: 8px 16px; background-color: #28a745; color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 13px; white-space: nowrap;">新增 Marker</button>
                 </div>
                 <div style="font-size: 11px; color: #666; margin-top: 5px;">
-                    格式說明：輸入 "X:值1,值2,值3" 新增 X Marker，或 "Y:值1,值2,值3" 新增 Y Marker
+                    格式說明：輸入 "X:值1,值2,值3" 新增 X Marker，或 "Y:值1,值2,值3" 新增 Y Marker（X 值可用 SI 前綴，例：X:1G,2.5G）
                 </div>
             </div>
-            
+
             <div id="markerTableContent" style="overflow-x: auto;">
                 <div style="color: #666; font-size: 14px; padding: 20px; text-align: center;">尚未新增任何 Marker</div>
             </div>
         </div>
     </div>
+
+    <div class="toast" id="toast"></div>
 
     <!-- 使用說明 Modal -->
     <div id="helpModal" class="modal">
@@ -670,11 +896,46 @@
                         <li>第一列為標題列（表頭）</li>
                         <li>第一欄為 X 軸數據</li>
                         <li>中間欄位為各條曲線的 Y 軸數據</li>
-                        <li>最後一欄為 Y 軸的單位標籤</li>
+                        <li>最後一欄為 Y 軸的單位標籤（若最後一欄有數字，會被當成一般曲線）</li>
                     </ul>
                     <div class="highlight-box">
-                        <strong>特殊功能：</strong>如果欄位名稱包含 "spec"（不區分大小寫），該曲線將顯示為<strong>深粉紅色虛線</strong>
+                        <strong>特殊功能：</strong>如果欄位名稱包含 "spec"（不區分大小寫），該曲線將顯示為<strong>深粉紅色虛線</strong>，並可在「規格線」區塊設為上限或下限來判定 Pass/Fail
                     </div>
+                </div>
+
+                <div class="help-section">
+                    <h3>📂 多檔疊圖</h3>
+                    <ul>
+                        <li><strong>開啟 CSV：</strong>可一次選多個檔案，會取代目前的資料</li>
+                        <li><strong>加入 CSV 疊圖：</strong>保留目前資料，再疊加新的檔案</li>
+                        <li>載入兩個以上檔案時，曲線名稱會自動加上「檔名 | 」以便區分</li>
+                        <li>「依檔案分線型」：同名欄位同顏色、不同檔案不同線型，適合比較修改前後</li>
+                    </ul>
+                </div>
+
+                <div class="help-section">
+                    <h3>🎨 曲線設定</h3>
+                    <p>左側「曲線設定」可勾選顯示／隱藏、挑顏色、選線型（實線、虛線、點線…）和線寬。點圖例也可以切換顯示，兩邊會同步。隱藏的曲線不會出現在 Marker、峰值與 Pass/Fail 結果中。</p>
+                </div>
+
+                <div class="help-section">
+                    <h3>⛰️ 自動找峰值／谷值</h3>
+                    <ul>
+                        <li><strong>最大值／最小值：</strong>每條曲線的全域極值</li>
+                        <li><strong>峰值／谷值：</strong>局部極值，和 MATLAB findpeaks 類似；「最小突出量」可濾掉雜訊造成的小突起</li>
+                        <li>勾選「只在目前畫面的 X 範圍內找」可以先放大到想看的頻段再找</li>
+                    </ul>
+                </div>
+
+                <div class="help-section">
+                    <h3>🚦 規格線與 Pass/Fail</h3>
+                    <ul>
+                        <li><strong>下限：</strong>曲線數值必須 ≥ 規格（例如 Insertion loss 不可低於 -3 dB）</li>
+                        <li><strong>上限：</strong>曲線數值必須 ≤ 規格（例如 Return loss 不可高於 -10 dB）</li>
+                        <li>只檢查規格線 X 範圍內的資料點；超出規格的點會在圖上以紅色 ✕ 標出</li>
+                        <li>CSV 內的 spec 欄位可直接設為上限／下限，只會判定同一個檔案內的曲線</li>
+                        <li>圖左上角會顯示整體 PASS／FAIL</li>
+                    </ul>
                 </div>
 
                 <div class="help-section">
@@ -692,19 +953,13 @@
                 </div>
 
                 <div class="help-section">
-                    <h3>📊 Marker 數值表</h3>
-                    <p>固定 marker 後，底部會顯示數值表：</p>
+                    <h3>📊 結果表格（Marker／峰值／Pass-Fail）</h3>
                     <ul>
+                        <li><strong>複製表格：</strong>複製後可直接貼到 Excel（以 Tab 分隔）</li>
+                        <li><strong>匯出 CSV：</strong>下載成 CSV 檔，Excel 開啟中文不會亂碼</li>
                         <li><strong>雙擊位置：</strong>可以編輯 marker 的位置數值</li>
-                        <li><strong>排序切換：</strong>點擊表格標題右側的排序按鈕可切換排序模式（大→小、小→大、圖例順序）</li>
-                        <li><strong>刪除 marker：</strong>點擊紅色刪除按鈕</li>
-                        <li>表格顯示所有曲線在 marker 位置的數值</li>
+                        <li><strong>排序切換：</strong>點擊排序按鈕可切換（大→小、小→大、圖例順序）</li>
                     </ul>
-                </div>
-
-                <div class="help-section">
-                    <h3>📤 如何上傳檔案</h3>
-                    <p>點擊「📁 選擇 CSV 檔案」按鈕，選擇您的 CSV 檔案即可自動載入並繪製圖表。</p>
                 </div>
 
                 <div class="help-section">
@@ -723,49 +978,32 @@
                 </div>
 
                 <div class="help-section">
-                    <h3>📏 調整座標軸範圍</h3>
-                    <p><strong>X 軸</strong>支援 SI 單位前綴輸入：</p>
+                    <h3>📐 座標軸類型與範圍</h3>
+                    <p>X／Y 軸可各自切換線性或對數。範圍輸入支援 SI 前綴：</p>
                     <ul>
-                        <li><code>G</code> = 10⁹ (Giga)</li>
-                        <li><code>M</code> = 10⁶ (Mega)</li>
-                        <li><code>k</code> = 10³ (kilo)</li>
-                        <li><code>m</code> = 10⁻³ (milli)</li>
-                        <li><code>u</code> = 10⁻⁶ (micro)</li>
-                        <li><code>n</code> = 10⁻⁹ (nano)</li>
-                        <li><code>p</code> = 10⁻¹² (pico)</li>
+                        <li><code>G</code> = 10⁹、<code>M</code> = 10⁶、<code>k</code> = 10³</li>
+                        <li><code>m</code> = 10⁻³、<code>u</code> = 10⁻⁶、<code>n</code> = 10⁻⁹、<code>p</code> = 10⁻¹²</li>
                     </ul>
                     <div class="highlight-box">
-                        <strong>範例：</strong>輸入 <code>1m</code> 表示 0.001，輸入 <code>500u</code> 表示 0.0005
+                        <strong>範例：</strong>輸入 <code>1m</code> 表示 0.001，輸入 <code>500u</code> 表示 0.0005。對數軸的範圍必須大於 0。
                     </div>
-                    <p>輸入數值後點擊「套用範圍」按鈕，或點擊「重設範圍」恢復自動調整。</p>
                 </div>
 
                 <div class="help-section">
                     <h3>💾 儲存圖表</h3>
                     <ul>
-                        <li><strong>另存為 HTML：</strong>將圖表和當前設定儲存為獨立的 HTML 檔案，可以直接用瀏覽器開啟並保留互動功能</li>
-                        <li><strong>另存為 JPG：</strong>將圖表匯出為靜態圖片（1280x720 解析度），適合報告或文件使用</li>
+                        <li><strong>另存為 HTML：</strong>保存所有檔案資料、曲線樣式、Marker、規格線和峰值設定，之後用瀏覽器開啟可繼續操作（需要網路載入 Plotly）</li>
+                        <li><strong>另存為 JPG：</strong>將圖表匯出為靜態圖片（1280x720 解析度），會自動加上圖表標題</li>
                     </ul>
                 </div>
 
                 <div class="help-section">
                     <h3>🖱️ 圖表互動功能</h3>
-                    <p>Plotly 提供了豐富的互動功能：</p>
                     <ul>
                         <li><strong>縮放：</strong>用滑鼠拖曳選取區域進行縮放</li>
-                        <li><strong>平移：</strong>按住並拖曳圖表進行平移</li>
                         <li><strong>重設視圖：</strong>雙擊圖表恢復初始視圖</li>
                         <li><strong>顯示/隱藏曲線：</strong>點擊右側圖例中的項目</li>
                         <li><strong>工具列：</strong>滑鼠移到圖表上方會顯示縮放、平移、儲存等工具</li>
-                    </ul>
-                </div>
-
-                <div class="help-section">
-                    <h3>💡 小提示</h3>
-                    <ul>
-                        <li>儲存的 HTML 檔案會嵌入所有數據和設定，可離線使用</li>
-                        <li>JPG 匯出會自動加上您設定的圖表標題</li>
-                        <li>使用 Ctrl+點擊可以同時保留多個 marker 進行對比</li>
                     </ul>
                 </div>
             </div>
@@ -774,6 +1012,7 @@
 
     <script>
         const fileInput = document.getElementById('fileInput');
+        const addFileInput = document.getElementById('addFileInput');
         const fileInfo = document.getElementById('fileInfo');
         const plotDiv = document.getElementById('plotDiv');
         const emptyState = document.getElementById('emptyState');
@@ -782,51 +1021,61 @@
         const chartTitle = document.getElementById('chartTitle');
         const titleInput = document.getElementById('titleInput');
         const sidebar = document.getElementById('sidebar');
-
-        // 軸範圍輸入
         const xMin = document.getElementById('xMin');
         const xMax = document.getElementById('xMax');
         const yMin = document.getElementById('yMin');
         const yMax = document.getElementById('yMax');
-        const applyRange = document.getElementById('applyRange');
-        const resetRange = document.getElementById('resetRange');
+        const saveStatus = document.getElementById('saveStatus');
 
-        let currentLayout = null;
-        let currentTraces = null;
-        let currentConfig = null;
+        // 曲線預設顏色（Plotly 預設色 + 延伸色）
+        const PALETTE = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22', '#17becf',
+                         '#393b79', '#e6550d', '#31a354', '#843c39', '#7b4173', '#3182bd', '#fd8d3c', '#74c476', '#9e9ac8', '#636363'];
+        const SPEC_COLOR = '#FF1493';
+        const DASH_OPTIONS = [
+            ['solid', '實線'], ['dash', '虛線'], ['dot', '點線'], ['dashdot', '點虛線'], ['longdash', '長虛線'], ['longdashdot', '長點虛線']
+        ];
+        const WIDTH_OPTIONS = [1, 1.5, 2, 3, 4];
+
+        // ===== 程式狀態（所有設定集中在這裡，另存 HTML 時整包存起來）=====
+        // 類比 MATLAB：state 就像一個 struct，畫圖時都從這裡重新算出來
+        let state = createEmptyState();
+        let uiRevision = 1;          // 數字改變時，Plotly 才會套用新的縮放範圍；不變時保留使用者的縮放
         let dataLoaded = false;
-        let originalFileName = '';
-        
-        // Marker 相關全域變數
-        var fixedMarkers = {}; // 儲存所有固定的 marker
-        var markerMode = 'x'; // 當前 marker 模式: 'x' 或 'y'
-        var markerIdCounter = 0; // Marker ID 計數器
-        var globalSortMode = 'legend'; // 全域排序模式: 'desc', 'asc', 'legend' - 預設為圖例順序
+        let plotListenersAttached = false;
+        let refreshPending = false;
+        let lastRender = { dataTraces: [], plotKeys: [], markers: [], limitResults: [], limitSummary: null, peaks: [] };
 
-        // Modal 控制函數
-        function openHelpModal() {
-            document.getElementById('helpModal').classList.add('active');
+        function createEmptyState() {
+            return {
+                datasets: [],      // 每個 CSV 檔：{ id, fileName, xLabel, yLabel, x: [], columns: [{ name, isSpec, y: [] }] }
+                styles: {},        // 每條曲線的樣式：key -> { color, dash, width, visible }
+                colorCounter: 0,
+                datasetCounter: 0,
+                hoverMode: 'closest',
+                axis: { xType: 'linear', yType: 'linear', xRange: null, yRange: null },
+                markers: [],       // { id, mode: 'x'|'y', value }
+                markerCounter: 0,
+                sortMode: 'legend',
+                limits: [],        // 手動規格線：{ id, name, type: 'upper'|'lower', constant: number|null, points: [[x, y], ...] }
+                limitCounter: 0,
+                specRoles: {},     // CSV spec 欄位的判定方式：key -> 'none'|'upper'|'lower'
+                peakConfig: null,  // { target, kind, n, prominence, xRange }
+                title: '',
+                fileName: ''
+            };
         }
 
-        function closeHelpModal() {
-            document.getElementById('helpModal').classList.remove('active');
-        }
-
-        // 點擊 Modal 背景關閉
+        // ===== Modal =====
+        function openHelpModal() { document.getElementById('helpModal').classList.add('active'); }
+        function closeHelpModal() { document.getElementById('helpModal').classList.remove('active'); }
         document.getElementById('helpModal').addEventListener('click', function(e) {
-            if (e.target === this) {
-                closeHelpModal();
-            }
+            if (e.target === this) closeHelpModal();
         });
-
-        // ESC 鍵關閉 Modal
         document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape') {
-                closeHelpModal();
-            }
+            if (e.key === 'Escape') closeHelpModal();
         });
 
-        // 標題編輯功能
+        // ===== 標題編輯 =====
         chartTitle.addEventListener('dblclick', function() {
             chartTitle.style.display = 'none';
             titleInput.classList.add('active');
@@ -834,146 +1083,71 @@
             titleInput.focus();
             titleInput.select();
         });
-
         titleInput.addEventListener('keydown', function(e) {
-            if (e.key === 'Enter') {
-                finishEditingTitle();
-            }
+            if (e.key === 'Enter') finishEditingTitle();
         });
-
-        titleInput.addEventListener('blur', function() {
-            finishEditingTitle();
-        });
-
+        titleInput.addEventListener('blur', finishEditingTitle);
         function finishEditingTitle() {
+            if (!titleInput.classList.contains('active')) return;
             chartTitle.textContent = titleInput.value || '圖表標題';
+            state.title = chartTitle.textContent;
             chartTitle.style.display = 'inline-block';
             titleInput.classList.remove('active');
         }
-
-        // Hover 模式功能
-        function setHoverMode(mode) {
-            // 清除所有按鈕的 active 狀態
-            document.getElementById('hoverClosest').classList.remove('active');
-            document.getElementById('hoverX').classList.remove('active');
-            document.getElementById('hoverY').classList.remove('active');
-            document.getElementById('hoverFalse').classList.remove('active');
-            
-            // 設置對應按鈕為 active 狀態
-            if (mode === 'closest') {
-                document.getElementById('hoverClosest').classList.add('active');
-            } else if (mode === 'x') {
-                document.getElementById('hoverX').classList.add('active');
-                markerMode = 'x'; // 同步更新 marker 模式
-            } else if (mode === 'y') {
-                document.getElementById('hoverY').classList.add('active');
-                markerMode = 'y'; // 同步更新 marker 模式
-            } else {
-                document.getElementById('hoverFalse').classList.add('active');
-            }
-            
-            if (!dataLoaded || !plotDiv || !window.Plotly) return;
-            
-            // 根據模式更新 hovertemplate
-            var newHoverTemplate;
-            if (mode === 'x') {
-                newHoverTemplate = '%{y:.6f}<extra>%{fullData.name}</extra>';
-            } else if (mode === 'y') {
-                newHoverTemplate = '%{x:.6f}<extra>%{fullData.name}</extra>';
-            } else {
-                newHoverTemplate = '<b>%{fullData.name}</b><br>X: %{x:.4f}<br>Y: %{y:.4f}<extra></extra>';
-            }
-            
-            // 更新所有 traces 的 hovertemplate
-            if (currentTraces && currentTraces.length > 0) {
-                var traceUpdate = { hovertemplate: [] };
-                for (var i = 0; i < currentTraces.length; i++) {
-                    traceUpdate.hovertemplate.push(newHoverTemplate);
-                }
-                Plotly.restyle(plotDiv, traceUpdate);
-            }
-            
-            // 套用到圖表
-            var update = { hovermode: mode };
-            
-            // 根據模式設置 spike 線條
-            if (mode === 'x') {
-                update['xaxis.showspikes'] = true;
-                update['xaxis.spikemode'] = 'across';
-                update['xaxis.spikesnap'] = 'cursor';
-                update['xaxis.spikecolor'] = '#4ecdc4';
-                update['xaxis.spikethickness'] = 2;
-                update['xaxis.spikedash'] = 'solid';
-                update['yaxis.showspikes'] = false;
-            } else if (mode === 'y') {
-                update['yaxis.showspikes'] = true;
-                update['yaxis.spikemode'] = 'across';
-                update['yaxis.spikesnap'] = 'cursor';
-                update['yaxis.spikecolor'] = '#4ecdc4';
-                update['yaxis.spikethickness'] = 2;
-                update['yaxis.spikedash'] = 'solid';
-                update['xaxis.showspikes'] = false;
-            } else {
-                update['xaxis.showspikes'] = false;
-                update['yaxis.showspikes'] = false;
-            }
-            
-            Plotly.relayout(plotDiv, update);
+        function setTitle(text) {
+            state.title = text;
+            chartTitle.textContent = text;
+            titleInput.value = text;
+            chartTitle.style.display = 'inline-block';
         }
 
-        // 套用軸範圍
-        applyRange.addEventListener('click', () => {
-            if (dataLoaded) {
-                updatePlot();
-            }
-        });
+        // ===== 小工具 =====
+        function escapeHtml(text) {
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+        function isValidNumber(v) {
+            return typeof v === 'number' && isFinite(v);
+        }
+        // 數字顯示：保留 6 位有效數字（很小或很大的數字會用科學記號）
+        function fmt(v) {
+            if (!isValidNumber(v)) return '';
+            return String(Number(v.toPrecision(6)));
+        }
+        function showToast(message) {
+            const t = document.getElementById('toast');
+            t.textContent = message;
+            t.classList.add('active');
+            clearTimeout(showToast._timer);
+            showToast._timer = setTimeout(() => t.classList.remove('active'), 2000);
+        }
+        // SI 單位前綴解析
+        function parseSIValue(input) {
+            if (input === null || input === undefined) return NaN;
+            const str = input.toString().trim();
+            if (!str) return NaN;
+            const siPrefixes = { 'G': 1e9, 'M': 1e6, 'k': 1e3, 'm': 1e-3, 'u': 1e-6, 'n': 1e-9, 'p': 1e-12 };
+            const match = str.match(/^([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s*([GMkmunp])$/);
+            if (match) return parseFloat(match[1]) * siPrefixes[match[2]];
+            const num = Number(str);
+            return isNaN(num) ? parseFloat(str) : num;
+        }
+        function getTraceKey(ds, ci) { return ds.id + ':' + ci; }
 
-        // 重設軸範圍
-        resetRange.addEventListener('click', () => {
-            xMin.value = '';
-            xMax.value = '';
-            yMin.value = '';
-            yMax.value = '';
-            if (dataLoaded) {
-                updatePlot();
-            }
-        });
-
-        // 另存為 HTML 和 JPG
-        const saveHTMLBtn = document.getElementById('saveHTML');
-        const saveJPGBtn = document.getElementById('saveJPG');
-        const saveStatus = document.getElementById('saveStatus');
-        
-        saveHTMLBtn.addEventListener('click', () => {
-            if (!dataLoaded) {
-                updateSaveStatus('請先載入 CSV 檔案');
-                return;
-            }
-            saveAsNewHTML();
-        });
-
-        saveJPGBtn.addEventListener('click', () => {
-            if (!dataLoaded) {
-                updateSaveStatus('請先載入 CSV 檔案');
-                return;
-            }
-            saveAsJPG();
-        });
-
+        // ===== 檔案載入 =====
         fileInput.addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (file) {
-                fileInfo.textContent = `已選擇: ${file.name}`;
-                fileInfo.classList.add('active');
-                
-                const fileName = file.name.replace(/\.[^/.]+$/, '');
-                originalFileName = fileName;
-                titleInput.value = fileName;
-                chartTitle.textContent = fileName;
-                chartTitle.style.display = 'inline-block';
-                
-                loadAndPlotCSV(file);
-            }
+            const files = Array.from(e.target.files || []);
+            if (files.length) loadFiles(files, false);
+            e.target.value = '';
+        });
+        addFileInput.addEventListener('change', function(e) {
+            const files = Array.from(e.target.files || []);
+            if (files.length) loadFiles(files, true);
+            e.target.value = '';
         });
 
         // 自動判斷檔案編碼：先嘗試 UTF-8，失敗則改用 Big5（Excel／儀器常見的繁中編碼）
@@ -985,847 +1159,1192 @@
             }
         }
 
-        function loadAndPlotCSV(file) {
+        function loadFiles(files, append) {
             loading.classList.add('active');
             errorDiv.classList.remove('active');
-            emptyState.style.display = 'none';
 
-            file.arrayBuffer().then(function(buffer) {
-                const text = decodeCSVBuffer(buffer);
-                Papa.parse(text, {
-                    complete: function(results) {
-                        try {
-                            plotData(results.data);
-                            loading.classList.remove('active');
-                            sidebar.classList.add('active');
-                        } catch (error) {
-                            showError('資料解析錯誤: ' + error.message);
-                            loading.classList.remove('active');
+            Promise.all(files.map(file => file.arrayBuffer().then(buf => ({ file, buf }), err => ({ file, err }))))
+                .then(items => {
+                    const errors = [];
+                    const newDatasets = [];
+                    items.forEach(item => {
+                        if (item.err) {
+                            errors.push(item.file.name + '：' + item.err.message);
+                            return;
                         }
-                    },
-                    error: function(error) {
-                        showError('檔案讀取錯誤: ' + error.message);
-                        loading.classList.remove('active');
-                    },
-                    skipEmptyLines: true
+                        try {
+                            const text = decodeCSVBuffer(item.buf).replace(/^﻿/, '');
+                            const results = Papa.parse(text, { skipEmptyLines: true });
+                            newDatasets.push(parseDataset(results.data, item.file.name.replace(/\.[^/.]+$/, '')));
+                        } catch (err) {
+                            errors.push(item.file.name + '：' + err.message);
+                        }
+                    });
+
+                    if (!append && newDatasets.length > 0) {
+                        state.datasets = [];
+                        state.styles = {};
+                        state.specRoles = {};
+                        state.colorCounter = 0;
+                        state.peakConfig = null;
+                    }
+                    newDatasets.forEach(addDataset);
+
+                    if (newDatasets.length > 0) {
+                        if (!append) {
+                            const names = newDatasets.map(d => d.fileName);
+                            state.fileName = names[0];
+                            setTitle(names.length > 1 ? names.join(' vs ') : names[0]);
+                        }
+                        uiRevision++;
+                    }
+
+                    loading.classList.remove('active');
+                    if (errors.length) {
+                        showError('部分檔案讀取失敗：\n' + errors.join('\n'));
+                    }
+                    refresh({ panels: true });
                 });
-            }).catch(function(error) {
-                showError('檔案讀取錯誤: ' + error.message);
-                loading.classList.remove('active');
-            });
         }
 
-        function plotData(data) {
-            if (data.length < 2) {
-                throw new Error('CSV 檔案資料不足');
-            }
+        // 解析一個 CSV（二維陣列）成為 dataset
+        function parseDataset(data, fileName) {
+            if (!data || data.length < 2) throw new Error('CSV 檔案資料不足');
+            const headers = data[0].map(h => String(h).trim());
+            if (headers.length < 2) throw new Error('至少需要兩個欄位（X 與 Y）');
 
-            const headers = data[0].map(h => {
-                return h.trim();
-            });
-            
-            const xLabel = headers[0];
-            const yAxisLabel = headers[headers.length - 1];
-            const yColumns = headers.slice(1, headers.length - 1);
-            
-            const xData = [];
-            const yDataSets = yColumns.map(() => []);
-            
+            // 最後一欄原本規定是 Y 軸單位；但如果最後一欄有數字，就當作一般曲線
+            let lastIsLabel = headers.length > 2;
+            if (lastIsLabel) {
+                const lastIdx = headers.length - 1;
+                for (let i = 1; i < data.length; i++) {
+                    const v = data[i][lastIdx];
+                    if (v !== undefined && String(v).trim() !== '' && !isNaN(parseFloat(v))) {
+                        lastIsLabel = false;
+                        break;
+                    }
+                }
+            }
+            const curveEnd = lastIsLabel ? headers.length - 1 : headers.length;
+            const yColumns = headers.slice(1, curveEnd);
+            const x = [];
+            const ys = yColumns.map(() => []);
+
             for (let i = 1; i < data.length; i++) {
                 const row = data[i];
                 if (row.length < 2) continue;
-                
                 const xValue = parseFloat(row[0]);
-                if (!isNaN(xValue)) {
-                    xData.push(xValue);
-                    
-                    for (let j = 0; j < yColumns.length; j++) {
-                        const yValue = parseFloat(row[j + 1]);
-                        yDataSets[j].push(isNaN(yValue) ? null : yValue);
-                    }
+                if (isNaN(xValue)) continue;
+                x.push(xValue);
+                for (let j = 0; j < yColumns.length; j++) {
+                    const yValue = parseFloat(row[j + 1]);
+                    ys[j].push(isNaN(yValue) ? null : yValue);
                 }
             }
-            
-            currentTraces = yColumns.map((colName, idx) => {
-                const isSpec = colName.toLowerCase().includes('spec');
-                
-                return {
-                    x: xData,
-                    y: yDataSets[idx],
-                    mode: 'lines',
-                    name: colName,
-                    line: {
-                        width: 2,
-                        color: isSpec ? '#FF1493' : undefined,
-                        dash: isSpec ? 'dash' : 'solid'
-                    },
-                    hovertemplate: `<b>%{fullData.name}</b><br>X: %{x:.4f}<br>Y: %{y:.4f}<extra></extra>`
+            if (x.length === 0) throw new Error('找不到數值資料');
+
+            return {
+                fileName: fileName,
+                xLabel: headers[0],
+                yLabel: lastIsLabel ? headers[headers.length - 1] : (yColumns.length === 1 ? yColumns[0] : ''),
+                x: x,
+                columns: yColumns.map((name, idx) => ({ name: name, isSpec: name.toLowerCase().includes('spec'), y: ys[idx] }))
+            };
+        }
+
+        function addDataset(ds) {
+            ds.id = 'd' + (++state.datasetCounter);
+            state.datasets.push(ds);
+            ds.columns.forEach((col, ci) => {
+                const key = getTraceKey(ds, ci);
+                state.styles[key] = {
+                    color: col.isSpec ? SPEC_COLOR : PALETTE[state.colorCounter++ % PALETTE.length],
+                    dash: col.isSpec ? 'dash' : 'solid',
+                    width: 2,
+                    visible: true
                 };
+                if (col.isSpec) state.specRoles[key] = 'none';
             });
-            
-            currentLayout = {
-                xaxis: {
-                    title: {
-                        text: xLabel,
-                        font: {
-                            size: 14,
-                            color: '#333'
-                        }
-                    },
-                    showgrid: true,
-                    gridcolor: '#e0e0e0',
-                    showspikes: false,
-                    spikemode: 'across',
-                    spikesnap: 'cursor',
-                    spikecolor: '#4ecdc4',
-                    spikethickness: 2,
-                    spikedash: 'solid',
-                    domain: [0, 0.95]
-                },
-                yaxis: {
-                    title: {
-                        text: yAxisLabel,
-                        font: {
-                            size: 14,
-                            color: '#333'
-                        }
-                    },
-                    showgrid: true,
-                    gridcolor: '#e0e0e0',
-                    showspikes: false,
-                    spikemode: 'across',
-                    spikesnap: 'cursor',
-                    spikecolor: '#4ecdc4',
-                    spikethickness: 2,
-                    spikedash: 'solid'
-                },
-                hovermode: 'closest',
+        }
+
+        function removeDataset(id) {
+            state.datasets = state.datasets.filter(d => d.id !== id);
+            Object.keys(state.styles).forEach(k => { if (k.indexOf(id + ':') === 0) delete state.styles[k]; });
+            Object.keys(state.specRoles).forEach(k => { if (k.indexOf(id + ':') === 0) delete state.specRoles[k]; });
+            if (state.peakConfig && state.peakConfig.target.indexOf(id + ':') === 0) state.peakConfig.target = 'all';
+            uiRevision++;
+            refresh({ panels: true });
+        }
+
+        function clearAllData() {
+            state.datasets = [];
+            state.styles = {};
+            state.specRoles = {};
+            state.peakConfig = null;
+            state.colorCounter = 0;
+            refresh({ panels: true });
+        }
+
+        // ===== 由 state 產生曲線 =====
+        function buildDataTraces() {
+            const multi = state.datasets.length > 1;
+            const list = [];
+            state.datasets.forEach(ds => {
+                ds.columns.forEach((col, ci) => {
+                    const key = getTraceKey(ds, ci);
+                    const st = state.styles[key];
+                    list.push({
+                        key: key,
+                        ds: ds,
+                        col: col,
+                        name: multi ? ds.fileName + ' | ' + col.name : col.name,
+                        isSpec: col.isSpec,
+                        x: ds.x,
+                        y: col.y,
+                        style: st
+                    });
+                });
+            });
+            return list;
+        }
+
+        // 參與 Marker／峰值／Pass-Fail 計算的曲線：顯示中、而且不是 spec 欄位
+        function activeMeasureTraces(dataTraces) {
+            return dataTraces.filter(t => !t.isSpec && t.style.visible);
+        }
+
+        function hoverTemplate() {
+            if (state.hoverMode === 'x') return '%{y:.6g}<extra>%{fullData.name}</extra>';
+            if (state.hoverMode === 'y') return '%{x:.6g}<extra>%{fullData.name}</extra>';
+            return '<b>%{fullData.name}</b><br>X: %{x:.6g}<br>Y: %{y:.6g}<extra></extra>';
+        }
+
+        // 對數軸上，shape / annotation 的座標要先取 log10（Plotly 的規定）
+        function axCoord(v, axis) {
+            const type = axis === 'x' ? state.axis.xType : state.axis.yType;
+            return type === 'log' ? (v > 0 ? Math.log10(v) : null) : v;
+        }
+
+        function buildAxis(which) {
+            const type = which === 'x' ? state.axis.xType : state.axis.yType;
+            const range = which === 'x' ? state.axis.xRange : state.axis.yRange;
+            const ds0 = state.datasets[0];
+            const ax = {
+                title: { text: ds0 ? (which === 'x' ? ds0.xLabel : ds0.yLabel) : '', font: { size: 14, color: '#333' } },
+                type: type,
+                showgrid: true,
+                gridcolor: '#e0e0e0',
+                showspikes: state.hoverMode === which,
+                spikemode: 'across',
+                spikesnap: 'cursor',
+                spikecolor: '#4ecdc4',
+                spikethickness: 2,
+                spikedash: 'solid'
+            };
+            if (type === 'log') {
+                ax.dtick = 1;               // 主刻度在 10 的次方
+                ax.exponentformat = 'power';
+                ax.minor = { ticklen: 4, tickcolor: '#e0e0e0', showgrid: true, gridcolor: '#f0f0f0', gridwidth: 0.5 };
+            }
+            if (range) {
+                ax.range = type === 'log' ? range.map(v => Math.log10(v)) : range.slice();
+                ax.autorange = false;
+            } else {
+                ax.autorange = true;
+            }
+            if (which === 'x') ax.domain = [0, 0.95];
+            return ax;
+        }
+
+        // ===== 主繪圖函式：每次設定變更都從 state 重新算一次 =====
+        function scheduleRefresh(opts) {
+            if (refreshPending) {
+                if (opts && opts.panels) refreshPending.panels = true;
+                return;
+            }
+            refreshPending = { panels: !!(opts && opts.panels) };
+            requestAnimationFrame(() => {
+                const o = refreshPending;
+                refreshPending = false;
+                refresh(o);
+            });
+        }
+
+        function refresh(opts) {
+            opts = opts || {};
+            const hasData = state.datasets.length > 0;
+
+            document.getElementById('addFileWrapper').style.display = hasData ? 'inline-block' : 'none';
+            if (opts.panels) renderSidePanels();
+
+            if (!hasData) {
+                if (dataLoaded) Plotly.purge(plotDiv);
+                dataLoaded = false;
+                plotListenersAttached = false;
+                emptyState.style.display = 'flex';
+                sidebar.classList.remove('active');
+                fileInfo.textContent = '尚未選擇檔案';
+                fileInfo.classList.remove('active');
+                lastRender = { dataTraces: [], plotKeys: [], markers: [], limitResults: [], limitSummary: null, peaks: [] };
+                renderResultTables();
+                return Promise.resolve();
+            }
+
+            emptyState.style.display = 'none';
+            sidebar.classList.add('active');
+            fileInfo.textContent = '已載入 ' + state.datasets.length + ' 個檔案：' + state.datasets.map(d => d.fileName).join('、');
+            fileInfo.classList.add('active');
+
+            const dataTraces = buildDataTraces();
+            const measure = activeMeasureTraces(dataTraces);
+            const ht = hoverTemplate();
+
+            const plotTraces = [];
+            const plotKeys = [];
+            dataTraces.forEach(t => {
+                plotTraces.push({
+                    type: 'scatter',
+                    x: t.x,
+                    y: t.y,
+                    mode: 'lines',
+                    name: t.name,
+                    line: { width: t.style.width, color: t.style.color, dash: t.style.dash },
+                    visible: t.style.visible ? true : 'legendonly',
+                    hovertemplate: ht
+                });
+                plotKeys.push(t.key);
+            });
+
+            // 規格線
+            const limitEval = evaluateLimits(dataTraces, measure);
+            limitEval.manualLines.forEach(l => {
+                const key = 'limit:' + l.id;
+                if (!state.styles[key]) state.styles[key] = { visible: true };
+                plotTraces.push({
+                    type: 'scatter',
+                    x: l.xs,
+                    y: l.ys,
+                    mode: 'lines',
+                    name: '規格 ' + l.name + (l.type === 'upper' ? '（上限）' : '（下限）'),
+                    line: { width: 2, color: l.type === 'upper' ? '#d62728' : '#ff7f0e', dash: 'dashdot' },
+                    visible: state.styles[key].visible ? true : 'legendonly',
+                    hovertemplate: ht
+                });
+                plotKeys.push(key);
+            });
+            if (limitEval.failX.length) {
+                if (!state.styles['fail']) state.styles['fail'] = { visible: true };
+                plotTraces.push({
+                    type: 'scatter',
+                    x: limitEval.failX,
+                    y: limitEval.failY,
+                    mode: 'markers',
+                    name: '超出規格點',
+                    marker: { symbol: 'x', size: 7, color: '#dc3545' },
+                    visible: state.styles['fail'].visible ? true : 'legendonly',
+                    hovertemplate: ht
+                });
+                plotKeys.push('fail');
+            }
+
+            // 峰值／谷值
+            const peaks = computePeaks(dataTraces, measure);
+            if (peaks.length) {
+                if (!state.styles['peaks']) state.styles['peaks'] = { visible: true };
+                const isLow = state.peakConfig.kind === 'min' || state.peakConfig.kind === 'valleys';
+                plotTraces.push({
+                    type: 'scatter',
+                    x: peaks.map(p => p.x),
+                    y: peaks.map(p => p.y),
+                    text: peaks.map(p => fmt(p.y)),
+                    mode: 'markers+text',
+                    textposition: isLow ? 'bottom center' : 'top center',
+                    textfont: { size: 10, color: peaks.map(p => p.color) },
+                    name: isLow ? '谷值' : '峰值',
+                    marker: { symbol: isLow ? 'triangle-up' : 'triangle-down', size: 10, color: peaks.map(p => p.color), line: { color: '#333', width: 1 } },
+                    visible: state.styles['peaks'].visible ? true : 'legendonly',
+                    hovertemplate: ht
+                });
+                plotKeys.push('peaks');
+            }
+
+            // 固定 Marker
+            const markers = computeMarkers(measure);
+            const shapes = [];
+            const annotations = [];
+            markers.forEach(m => {
+                if (m.mode === 'x') {
+                    const xc = axCoord(m.value, 'x');
+                    if (xc === null) return;
+                    shapes.push({ type: 'line', x0: xc, x1: xc, y0: 0, y1: 1, yref: 'paper', line: { color: '#ff6b6b', width: 2 } });
+                    annotations.push({ x: xc, y: 1, yref: 'paper', text: 'X: ' + escapeHtml(fmt(m.value)), showarrow: false,
+                        bgcolor: 'rgba(255, 107, 107, 0.8)', font: { color: 'white', size: 10 }, xanchor: 'center', yanchor: 'bottom' });
+                } else {
+                    const yc = axCoord(m.value, 'y');
+                    if (yc === null) return;
+                    shapes.push({ type: 'line', x0: 0, x1: 1, xref: 'paper', y0: yc, y1: yc, line: { color: '#4ecdc4', width: 2 } });
+                    annotations.push({ x: 1, xref: 'paper', y: yc, text: 'Y: ' + escapeHtml(fmt(m.value)), showarrow: false,
+                        bgcolor: 'rgba(78, 205, 196, 0.8)', font: { color: 'white', size: 10 }, xanchor: 'left', yanchor: 'middle' });
+                }
+            });
+
+            // 整體 Pass/Fail 標記（左上角）
+            if (limitEval.summary) {
+                const pass = limitEval.summary === 'PASS';
+                annotations.push({ x: 0.01, y: 0.99, xref: 'paper', yref: 'paper', xanchor: 'left', yanchor: 'top', showarrow: false,
+                    text: '<b>' + limitEval.summary + '</b>', font: { color: 'white', size: 16 },
+                    bgcolor: pass ? '#28a745' : '#dc3545', borderpad: 6 });
+            }
+
+            const layout = {
+                xaxis: buildAxis('x'),
+                yaxis: buildAxis('y'),
+                hovermode: state.hoverMode,
                 showlegend: true,
                 legend: {
-                    x: 1.02,
-                    y: 1,
-                    xanchor: 'left',
-                    yanchor: 'top',
-                    bgcolor: 'rgba(255, 255, 255, 0.95)',
-                    bordercolor: '#ddd',
-                    borderwidth: 1,
-                    font: {
-                        size: 10,
-                        family: 'Arial, sans-serif'
-                    },
-                    orientation: 'v',
-                    traceorder: 'normal'
+                    x: 1.02, y: 1, xanchor: 'left', yanchor: 'top',
+                    bgcolor: 'rgba(255, 255, 255, 0.95)', bordercolor: '#ddd', borderwidth: 1,
+                    font: { size: 10, family: 'Arial, sans-serif' },
+                    orientation: 'v', traceorder: 'normal'
                 },
-                margin: {
-                    l: 70,
-                    r: 150,
-                    t: 40,
-                    b: 90
-                },
+                margin: { l: 70, r: 150, t: 40, b: 90 },
                 plot_bgcolor: '#fafafa',
                 paper_bgcolor: 'white',
-                autosize: true
+                autosize: true,
+                shapes: shapes,
+                annotations: annotations,
+                uirevision: uiRevision
             };
-            
-            currentConfig = {
+            const config = {
                 responsive: true,
                 displayModeBar: 'hover',
                 displaylogo: false,
+                showSendToCloud: false,   // Plotly 4 預設會顯示「上傳到雲端」按鈕，這裡關掉
                 modeBarButtonsToRemove: ['lasso2d', 'select2d']
             };
-            
-            Plotly.newPlot(plotDiv, currentTraces, currentLayout, currentConfig).then(() => {
+
+            lastRender = { dataTraces, plotKeys, markers, limitResults: limitEval.results, limitSummary: limitEval.summary, peaks };
+            renderResultTables();
+
+            return Plotly.react(plotDiv, plotTraces, layout, config).then(() => {
                 dataLoaded = true;
-                setupMarkerClickListeners();
+                if (!plotListenersAttached) {
+                    attachPlotListeners();
+                    plotListenersAttached = true;
+                }
             });
         }
 
-        // ========== Marker 功能開始 ==========
-        
-        // 切換固定 marker
-        function toggleFixedMarker(x, y, ctrlKey) {
-            var plotElement = document.getElementById('plotDiv');
-            if (!plotElement) return;
-            
-            // 如果沒有按 Ctrl 鍵，檢查是否需要移除現有的同類型 marker
-            if (!ctrlKey) {
-                // 找出該模式的所有 marker
-                var markersToRemove = [];
-                for (var key in fixedMarkers) {
-                    var marker = fixedMarkers[key];
-                    if (marker.mode === markerMode) {
-                        markersToRemove.push(marker);
-                    }
-                }
-                
-                // 如果有現有的 marker，全部移除
-                if (markersToRemove.length > 0) {
-                    removeMultipleMarkers(markersToRemove);
-                    return;
-                }
-            }
-            
-            // 添加新的固定 marker
-            addFixedMarker(x, y, markerMode);
-        }
-        
-        // 一次性移除多個 marker（避免索引問題）
-        function removeMultipleMarkers(markersToRemove) {
-            var plotElement = document.getElementById('plotDiv');
-            if (!plotElement || markersToRemove.length === 0) return;
-            
-            // 清空所有 shapes 和 annotations
-            Plotly.relayout('plotDiv', {
-                shapes: [],
-                annotations: []
+        function attachPlotListeners() {
+            // 點圖新增／移除 Marker
+            plotDiv.on('plotly_click', function(data) {
+                if (!data.points || !data.points.length) return;
+                const point = data.points[0];
+                const ctrlKey = data.event && (data.event.ctrlKey || data.event.metaKey);
+                const mode = state.hoverMode === 'y' ? 'y' : 'x';
+                toggleFixedMarker(mode === 'x' ? point.x : point.y, mode, ctrlKey);
             });
-            
-            // 清除所有 marker 記錄
-            for (var i = 0; i < markersToRemove.length; i++) {
-                delete fixedMarkers[markersToRemove[i].id];
-            }
-            
-            // 重新添加剩餘的 marker
-            var remainingMarkers = [];
-            for (var key in fixedMarkers) {
-                remainingMarkers.push(fixedMarkers[key]);
-            }
-            
-            // 清空記錄
-            fixedMarkers = {};
-            
-            // 重新添加
-            for (var i = 0; i < remainingMarkers.length; i++) {
-                var m = remainingMarkers[i];
-                addFixedMarker(m.x, m.y, m.mode);
-            }
-            
-            // 更新表格
-            updateMarkerTable();
+            // 點圖例切換顯示時，同步到「曲線設定」
+            plotDiv.on('plotly_restyle', function() {
+                let changed = false;
+                (plotDiv.data || []).forEach((tr, i) => {
+                    const key = lastRender.plotKeys[i];
+                    if (!key || !state.styles[key]) return;
+                    const vis = tr.visible === undefined || tr.visible === true;
+                    if (state.styles[key].visible !== vis) {
+                        state.styles[key].visible = vis;
+                        changed = true;
+                    }
+                });
+                if (changed) scheduleRefresh({ panels: true });
+            });
         }
-        
-        // 添加固定 marker
-        function addFixedMarker(x, y, mode) {
-            var plotElement = document.getElementById('plotDiv');
-            if (!plotElement) return;
-            
-            var currentLayout = plotElement.layout;
-            var shapes = currentLayout.shapes || [];
-            var annotations = currentLayout.annotations || [];
-            
-            var originalShapesCount = shapes.length;
-            var originalAnnotationsCount = annotations.length;
-            
-            // 生成唯一 ID
-            var markerId = 'marker_' + markerIdCounter++;
-            
-            // 準備數據點陣列
-            var dataPoints = [];
-            
-            if (mode === 'x') {
-                // X Marker：紅色垂直線
-                shapes.push({
-                    type: 'line',
-                    x0: x,
-                    x1: x,
-                    y0: 0,
-                    y1: 1,
-                    yref: 'paper',
-                    line: {
-                        color: '#ff6b6b',
-                        width: 2,
-                        dash: 'solid'
-                    }
+
+        // ===== 左側面板 =====
+        function renderSidePanels() {
+            renderFileList();
+            renderTraceList();
+            renderPeakTargets();
+            renderLimitList();
+        }
+
+        function renderFileList() {
+            const el = document.getElementById('fileList');
+            if (!state.datasets.length) { el.innerHTML = '<div class="hint">尚未載入檔案</div>'; return; }
+            el.innerHTML = state.datasets.map(ds =>
+                '<div class="file-row"><span class="name" title="' + escapeHtml(ds.fileName) + '">📄 ' + escapeHtml(ds.fileName) +
+                ' <span style="color:#999">(' + ds.columns.length + ' 條, ' + ds.x.length + ' 點)</span></span>' +
+                '<button class="small-btn red" data-remove-ds="' + ds.id + '">移除</button></div>'
+            ).join('');
+        }
+        document.getElementById('fileList').addEventListener('click', function(e) {
+            const id = e.target.getAttribute('data-remove-ds');
+            if (id) removeDataset(id);
+        });
+
+        function renderTraceList() {
+            const el = document.getElementById('traceList');
+            const multi = state.datasets.length > 1;
+            let html = '';
+            state.datasets.forEach(ds => {
+                if (multi) html += '<div class="trace-group-title">' + escapeHtml(ds.fileName) + '</div>';
+                ds.columns.forEach((col, ci) => {
+                    const key = getTraceKey(ds, ci);
+                    const st = state.styles[key];
+                    html += '<div class="trace-row" data-key="' + key + '">';
+                    html += '<input type="checkbox" data-prop="visible"' + (st.visible ? ' checked' : '') + ' title="顯示／隱藏">';
+                    html += '<input type="color" data-prop="color" value="' + escapeHtml(st.color) + '" title="顏色">';
+                    html += '<select data-prop="dash" title="線型">' + DASH_OPTIONS.map(o =>
+                        '<option value="' + o[0] + '"' + (st.dash === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
+                    html += '<select data-prop="width" title="線寬">' + WIDTH_OPTIONS.map(w =>
+                        '<option value="' + w + '"' + (st.width === w ? ' selected' : '') + '>' + w + '</option>').join('') + '</select>';
+                    html += '<span class="name" title="' + escapeHtml(col.name) + '">' + escapeHtml(col.name) + '</span>';
+                    html += '</div>';
                 });
-                
-                // 添加 X 座標標註
-                annotations.push({
-                    x: x,
-                    y: 1,
-                    yref: 'paper',
-                    text: 'X: ' + x.toFixed(3),
-                    showarrow: false,
-                    bgcolor: 'rgba(255, 107, 107, 0.8)',
-                    font: { color: 'white', size: 10 },
-                    xanchor: 'center',
-                    yanchor: 'bottom'
+            });
+            el.innerHTML = html;
+        }
+        function onTraceListChange(e) {
+            const row = e.target.closest('.trace-row');
+            const prop = e.target.getAttribute('data-prop');
+            if (!row || !prop) return;
+            const st = state.styles[row.getAttribute('data-key')];
+            if (!st) return;
+            if (prop === 'visible') st.visible = e.target.checked;
+            else if (prop === 'width') st.width = parseFloat(e.target.value);
+            else st[prop] = e.target.value;
+            scheduleRefresh();
+        }
+        document.getElementById('traceList').addEventListener('input', onTraceListChange);
+        document.getElementById('traceList').addEventListener('change', onTraceListChange);
+
+        function setAllVisible(vis) {
+            state.datasets.forEach(ds => ds.columns.forEach((c, ci) => { state.styles[getTraceKey(ds, ci)].visible = vis; }));
+            refresh({ panels: true });
+        }
+
+        // 同名欄位同色、不同檔案不同線型（適合比較改版前後）
+        function styleByFile() {
+            const colorByName = {};
+            let counter = 0;
+            const dashes = DASH_OPTIONS.map(o => o[0]);
+            state.datasets.forEach((ds, di) => {
+                ds.columns.forEach((col, ci) => {
+                    if (col.isSpec) return;
+                    const st = state.styles[getTraceKey(ds, ci)];
+                    if (!(col.name in colorByName)) colorByName[col.name] = PALETTE[counter++ % PALETTE.length];
+                    st.color = colorByName[col.name];
+                    st.dash = dashes[di % dashes.length];
                 });
-                
-                // 找出所有曲線在 X 位置的 Y 值
-                for (var i = 0; i < currentTraces.length; i++) {
-                    var trace = currentTraces[i];
-                    if (trace.name.toLowerCase().includes('spec') || trace.visible === 'legendonly') {
-                        continue;
-                    }
-                    
-                    var closest = findClosestPoint(trace.x, trace.y, x, 'x');
-                    if (closest) {
-                        dataPoints.push({
-                            name: trace.name,
-                            x: closest.x,
-                            y: closest.y,
-                            color: trace.line.color || '#1f77b4'
-                        });
-                    }
-                }
-                
+            });
+            refresh({ panels: true });
+        }
+
+        // ===== Hover 模式 =====
+        function setHoverMode(mode) {
+            ['hoverClosest', 'hoverX', 'hoverY', 'hoverFalse'].forEach(id => document.getElementById(id).classList.remove('active'));
+            const btn = mode === 'closest' ? 'hoverClosest' : mode === 'x' ? 'hoverX' : mode === 'y' ? 'hoverY' : 'hoverFalse';
+            document.getElementById(btn).classList.add('active');
+            state.hoverMode = mode;
+            if (dataLoaded) refresh();
+        }
+
+        // ===== 座標軸類型 =====
+        function syncAxisButtons() {
+            document.getElementById('xLinear').classList.toggle('active', state.axis.xType === 'linear');
+            document.getElementById('xLog').classList.toggle('active', state.axis.xType === 'log');
+            document.getElementById('yLinear').classList.toggle('active', state.axis.yType === 'linear');
+            document.getElementById('yLog').classList.toggle('active', state.axis.yType === 'log');
+        }
+        function setAxisScale(axis, type) {
+            if (axis === 'x') {
+                state.axis.xType = type;
+                if (type === 'log' && state.axis.xRange && state.axis.xRange.some(v => v <= 0)) state.axis.xRange = null;
             } else {
-                // Y Marker：藍綠色水平線
-                shapes.push({
-                    type: 'line',
-                    x0: 0,
-                    x1: 1,
-                    xref: 'paper',
-                    y0: y,
-                    y1: y,
-                    line: {
-                        color: '#4ecdc4',
-                        width: 2,
-                        dash: 'solid'
-                    }
-                });
-                
-                // 添加 Y 座標標註
-                annotations.push({
-                    x: 1,
-                    xref: 'paper',
-                    y: y,
-                    text: 'Y: ' + y.toFixed(3),
-                    showarrow: false,
-                    bgcolor: 'rgba(78, 205, 196, 0.8)',
-                    font: { color: 'white', size: 10 },
-                    xanchor: 'left',
-                    yanchor: 'middle'
-                });
-                
-                // 找出所有曲線通過 Y 位置的 X 值
-                for (var i = 0; i < currentTraces.length; i++) {
-                    var trace = currentTraces[i];
-                    if (trace.name.toLowerCase().includes('spec') || trace.visible === 'legendonly') {
-                        continue;
-                    }
-                    
-                    // 找出曲線穿越此 Y 值的所有位置（線性內插）
-                    var crossings = findYCrossings(trace.x, trace.y, y);
-                    for (var c = 0; c < crossings.length; c++) {
-                        dataPoints.push({
-                            name: trace.name,
-                            x: crossings[c].x,
-                            y: crossings[c].y,
-                            color: trace.line.color || '#1f77b4'
-                        });
-                    }
-                }
+                state.axis.yType = type;
+                if (type === 'log' && state.axis.yRange && state.axis.yRange.some(v => v <= 0)) state.axis.yRange = null;
             }
-            
-            // 更新圖表
-            Plotly.relayout('plotDiv', {
-                shapes: shapes,
-                annotations: annotations
+            syncAxisButtons();
+            uiRevision++;
+            if (dataLoaded) refresh();
+        }
+
+        // ===== 軸範圍 =====
+        document.getElementById('applyRange').addEventListener('click', () => {
+            const xr = readRange(xMin.value, xMax.value, state.axis.xType, 'X');
+            const yr = readRange(yMin.value, yMax.value, state.axis.yType, 'Y');
+            if (xr === false || yr === false) return;
+            state.axis.xRange = xr;
+            state.axis.yRange = yr;
+            uiRevision++;
+            if (dataLoaded) refresh();
+        });
+        document.getElementById('resetRange').addEventListener('click', () => {
+            xMin.value = xMax.value = yMin.value = yMax.value = '';
+            state.axis.xRange = null;
+            state.axis.yRange = null;
+            uiRevision++;
+            if (dataLoaded) refresh();
+        });
+        // 回傳 [min, max]、null（自動）或 false（輸入錯誤）
+        function readRange(minStr, maxStr, type, name) {
+            const a = parseSIValue(minStr);
+            const b = parseSIValue(maxStr);
+            if (isNaN(a) || isNaN(b)) return null;
+            if (type === 'log' && (a <= 0 || b <= 0)) {
+                alert(name + ' 軸為對數座標，範圍必須大於 0');
+                return false;
+            }
+            return [a, b];
+        }
+        function fillRangeInputs() {
+            xMin.value = state.axis.xRange ? fmt(state.axis.xRange[0]) : '';
+            xMax.value = state.axis.xRange ? fmt(state.axis.xRange[1]) : '';
+            yMin.value = state.axis.yRange ? fmt(state.axis.yRange[0]) : '';
+            yMax.value = state.axis.yRange ? fmt(state.axis.yRange[1]) : '';
+        }
+        // 讀取目前畫面（使用者縮放後）的實際範圍；自動範圍時回傳 null
+        function getViewRange(axis) {
+            const lay = plotDiv.layout && plotDiv.layout[axis + 'axis'];
+            const full = plotDiv._fullLayout && plotDiv._fullLayout[axis + 'axis'];
+            if (!full || !full.range) return null;
+            const type = axis === 'x' ? state.axis.xType : state.axis.yType;
+            const r = full.range.map(v => type === 'log' ? Math.pow(10, v) : v);
+            return { range: [Math.min(r[0], r[1]), Math.max(r[0], r[1])], auto: !lay || lay.autorange === true || lay.autorange === undefined };
+        }
+
+        // ===== 固定 Marker =====
+        function toggleFixedMarker(value, mode, ctrlKey) {
+            if (!ctrlKey && state.markers.some(m => m.mode === mode)) {
+                state.markers = state.markers.filter(m => m.mode !== mode);
+            } else {
+                addFixedMarker(value, mode, true);
+                return;
+            }
+            refresh();
+        }
+        function addFixedMarker(value, mode, doRefresh) {
+            if (!isValidNumber(value)) return;
+            state.markers.push({ id: 'marker_' + (state.markerCounter++), mode: mode, value: value });
+            if (doRefresh !== false) refresh();
+        }
+        function removeFixedMarkerById(id) {
+            state.markers = state.markers.filter(m => m.id !== id);
+            refresh();
+        }
+        function clearAllMarkers() {
+            state.markers = [];
+            refresh();
+        }
+
+        // 算出每個 marker 對應各曲線的數值
+        function computeMarkers(measure) {
+            return state.markers.map(m => {
+                const points = [];
+                measure.forEach(t => {
+                    if (m.mode === 'x') {
+                        const c = findClosestPoint(t.x, t.y, m.value);
+                        if (c) points.push({ name: t.name, x: c.x, y: c.y, color: t.style.color });
+                    } else {
+                        findYCrossings(t.x, t.y, m.value).forEach(c => points.push({ name: t.name, x: c.x, y: c.y, color: t.style.color }));
+                    }
+                });
+                return { id: m.id, mode: m.mode, value: m.value, dataPoints: points };
             });
-            
-            // 記錄固定狀態
-            fixedMarkers[markerId] = {
-                id: markerId,
-                x: x,
-                y: y,
-                mode: mode,
-                dataPoints: dataPoints,
-                shapesCount: originalShapesCount,
-                annotationsCount: originalAnnotationsCount
-            };
-            
-            // 更新表格
-            updateMarkerTable();
-        }
-        
-        // 判斷是否為有效數值（空白格會是 null，不能當成 0）
-        function isValidNumber(v) {
-            return typeof v === 'number' && isFinite(v);
         }
 
-        // 找最接近的點（略過空值）
-        function findClosestPoint(xData, yData, targetValue, axis) {
-            var minDiff = Infinity;
-            var closestIndex = -1;
-            var refData = axis === 'x' ? xData : yData;
-
-            for (var i = 0; i < refData.length; i++) {
+        // 找 X 最接近的資料點（略過空值）
+        function findClosestPoint(xData, yData, targetX) {
+            let minDiff = Infinity, idx = -1;
+            for (let i = 0; i < xData.length; i++) {
                 if (!isValidNumber(xData[i]) || !isValidNumber(yData[i])) continue;
-                var diff = Math.abs(refData[i] - targetValue);
-                if (diff < minDiff) {
-                    minDiff = diff;
-                    closestIndex = i;
-                }
+                const d = Math.abs(xData[i] - targetX);
+                if (d < minDiff) { minDiff = d; idx = i; }
             }
-
-            if (closestIndex >= 0) {
-                return {
-                    x: xData[closestIndex],
-                    y: yData[closestIndex]
-                };
-            }
-            return null;
+            return idx >= 0 ? { x: xData[idx], y: yData[idx] } : null;
         }
 
         // 找出曲線穿越 targetY 的所有位置（相鄰兩點線性內插，類似 MATLAB interp1）
         function findYCrossings(xData, yData, targetY) {
-            var results = [];
-            var n = Math.min(xData.length, yData.length);
-            for (var i = 0; i < n; i++) {
-                var x0 = xData[i], y0 = yData[i];
+            const results = [];
+            const n = Math.min(xData.length, yData.length);
+            for (let i = 0; i < n; i++) {
+                const x0 = xData[i], y0 = yData[i];
                 if (!isValidNumber(x0) || !isValidNumber(y0)) continue;
-
-                // 資料點剛好等於目標值
-                if (y0 === targetY) {
-                    results.push({ x: x0, y: y0 });
-                    continue;
-                }
-
+                if (y0 === targetY) { results.push({ x: x0, y: y0 }); continue; }
                 if (i + 1 >= n) continue;
-                var x1 = xData[i + 1], y1 = yData[i + 1];
+                const x1 = xData[i + 1], y1 = yData[i + 1];
                 if (!isValidNumber(x1) || !isValidNumber(y1)) continue;
-                if (y1 === targetY) continue; // 下一輪會當作「剛好等於」處理
-
-                // 兩點分別在目標值兩側 → 有交叉
+                if (y1 === targetY) continue;
                 if ((y0 - targetY) * (y1 - targetY) < 0) {
-                    var t = (targetY - y0) / (y1 - y0);
+                    const t = (targetY - y0) / (y1 - y0);
                     results.push({ x: x0 + t * (x1 - x0), y: targetY });
                 }
             }
             return results;
         }
-        
-        // 移除單個 marker
-        function removeFixedMarkerById(markerId) {
-            if (!fixedMarkers[markerId]) return;
-            
-            var marker = fixedMarkers[markerId];
-            
-            // 從記錄中刪除這個 marker
-            delete fixedMarkers[markerId];
-            
-            // 完全重建所有 marker
-            rebuildPlotMarkers();
-            
-            // 更新表格
-            updateMarkerTable();
+
+        function sortDataPoints(dataPoints, mode, sortMode) {
+            const sorted = dataPoints.slice();
+            const val = p => mode === 'x' ? p.y : p.x;
+            if (sortMode === 'desc') sorted.sort((a, b) => val(b) - val(a));
+            else if (sortMode === 'asc') sorted.sort((a, b) => val(a) - val(b));
+            return sorted;
         }
-        
-        // 重建圖表的所有 marker
-        function rebuildPlotMarkers() {
-            var plotElement = document.getElementById('plotDiv');
-            if (!plotElement) return;
-            
-            // 收集所有 marker
-            var allMarkers = [];
-            for (var key in fixedMarkers) {
-                allMarkers.push(fixedMarkers[key]);
-            }
-            
-            // 清空所有 shapes 和 annotations
-            Plotly.relayout('plotDiv', {
-                shapes: [],
-                annotations: []
-            });
-            
-            // 清除所有 marker 記錄
-            fixedMarkers = {};
-            
-            // 重新添加所有 marker
-            for (var i = 0; i < allMarkers.length; i++) {
-                var m = allMarkers[i];
-                addFixedMarker(m.x, m.y, m.mode);
-            }
-        }
-        
-        // 將文字轉成可安全放進 HTML 的形式（避免 CSV 欄位名稱被當成程式碼執行）
-        function escapeHtml(text) {
-            return String(text)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
+        function toggleGlobalSortMode() {
+            state.sortMode = state.sortMode === 'desc' ? 'asc' : state.sortMode === 'asc' ? 'legend' : 'desc';
+            renderResultTables();
         }
 
-        // 更新 Marker 表格
-        function updateMarkerTable() {
-            var markerKeys = Object.keys(fixedMarkers);
-            var tableContent = document.getElementById('markerTableContent');
-            
-            // 如果沒有 marker，顯示提示訊息
-            if (markerKeys.length === 0) {
+        function editMarkerPosition(id) {
+            const marker = state.markers.find(m => m.id === id);
+            if (!marker) return;
+            const input = prompt('請輸入新的位置值：', fmt(marker.value));
+            if (input === null || input === '') return;
+            const v = parseSIValue(input);
+            if (isNaN(v)) { alert('請輸入有效的數字'); return; }
+            marker.value = v;
+            refresh();
+        }
+
+        function addBatchMarkers() {
+            const input = document.getElementById('batchMarkerInput');
+            const inputValue = input.value.trim();
+            if (!inputValue) { alert('請輸入要新增的 Marker 位置'); return; }
+            const match = inputValue.match(/^([XYxy])\s*:\s*(.+)$/);
+            if (!match) { alert('格式錯誤！請使用格式：X:值1,值2,值3 或 Y:值1,值2,值3'); return; }
+            const mode = match[1].toLowerCase();
+            const values = match[2].split(',').map(v => parseSIValue(v.trim()));
+            if (values.some(v => isNaN(v))) { alert('包含無效的數字值'); return; }
+            values.forEach(v => addFixedMarker(v, mode, false));
+            input.value = '';
+            refresh();
+            showToast('已新增 ' + values.length + ' 個 ' + mode.toUpperCase() + ' Marker');
+        }
+
+        // ===== 峰值／谷值 =====
+        function renderPeakTargets() {
+            const sel = document.getElementById('peakTarget');
+            const current = state.peakConfig ? state.peakConfig.target : sel.value;
+            const opts = ['<option value="all">全部顯示中的曲線</option>'];
+            buildDataTraces().forEach(t => {
+                if (t.isSpec) return;
+                opts.push('<option value="' + t.key + '">' + escapeHtml(t.name) + '</option>');
+            });
+            sel.innerHTML = opts.join('');
+            sel.value = current && sel.querySelector('option[value="' + current + '"]') ? current : 'all';
+            if (state.peakConfig) {
+                document.getElementById('peakKind').value = state.peakConfig.kind;
+                document.getElementById('peakCount').value = state.peakConfig.n;
+                document.getElementById('peakProminence').value = state.peakConfig.prominence;
+                document.getElementById('peakInView').checked = !!state.peakConfig.xRange;
+            }
+        }
+
+        function runPeakSearch() {
+            if (!dataLoaded) return;
+            const n = Math.max(1, parseInt(document.getElementById('peakCount').value, 10) || 1);
+            const prom = Math.max(0, parseFloat(document.getElementById('peakProminence').value) || 0);
+            let xRange = null;
+            if (document.getElementById('peakInView').checked) {
+                const v = getViewRange('x');
+                if (v) xRange = v.range;
+            }
+            state.peakConfig = {
+                target: document.getElementById('peakTarget').value,
+                kind: document.getElementById('peakKind').value,
+                n: n,
+                prominence: prom,
+                xRange: xRange
+            };
+            refresh().then(() => {
+                if (!lastRender.peaks.length) showToast('找不到符合條件的峰值／谷值');
+            });
+        }
+        function clearPeaks() {
+            state.peakConfig = null;
+            refresh();
+        }
+
+        function computePeaks(dataTraces, measure) {
+            const cfg = state.peakConfig;
+            if (!cfg) return [];
+            const targets = cfg.target === 'all' ? measure : measure.filter(t => t.key === cfg.target);
+            const out = [];
+            targets.forEach(t => {
+                // 收集有效資料點（在範圍內、非空值）
+                const xs = [], ys = [];
+                for (let i = 0; i < t.x.length; i++) {
+                    const xv = t.x[i], yv = t.y[i];
+                    if (!isValidNumber(xv) || !isValidNumber(yv)) continue;
+                    if (cfg.xRange && (xv < cfg.xRange[0] || xv > cfg.xRange[1])) continue;
+                    xs.push(xv); ys.push(yv);
+                }
+                if (!xs.length) return;
+                const low = cfg.kind === 'min' || cfg.kind === 'valleys';
+                let found;
+                if (cfg.kind === 'max' || cfg.kind === 'min') {
+                    let best = 0;
+                    for (let i = 1; i < ys.length; i++) {
+                        if (low ? ys[i] < ys[best] : ys[i] > ys[best]) best = i;
+                    }
+                    found = [{ idx: best, prominence: null }];
+                } else {
+                    const sig = low ? ys.map(v => -v) : ys;
+                    found = findPeaksIdx(sig).filter(p => p.prominence >= cfg.prominence);
+                    found.sort((a, b) => sig[b.idx] - sig[a.idx]);  // 依高度排序（同 findpeaks 'SortStr','descend'）
+                    found = found.slice(0, cfg.n);
+                }
+                found.sort((a, b) => xs[a.idx] - xs[b.idx]);
+                found.forEach((p, rank) => out.push({
+                    name: t.name,
+                    color: t.style.color,
+                    kind: low ? (cfg.kind === 'min' ? '最小值' : '谷值') : (cfg.kind === 'max' ? '最大值' : '峰值'),
+                    x: xs[p.idx],
+                    y: ys[p.idx],
+                    prominence: p.prominence
+                }));
+            });
+            return out;
+        }
+
+        // 找局部最高點並計算「突出量」(prominence)，邏輯同 MATLAB findpeaks（不含端點）
+        function findPeaksIdx(y) {
+            const n = y.length;
+            const peaks = [];
+            let i = 1;
+            while (i < n - 1) {
+                if (y[i] > y[i - 1]) {
+                    let j = i;
+                    while (j + 1 < n && y[j + 1] === y[i]) j++;   // 平頂
+                    if (j + 1 < n && y[j + 1] < y[i]) {
+                        peaks.push(i);
+                    }
+                    i = j + 1;
+                } else {
+                    i++;
+                }
+            }
+            return peaks.map(p => {
+                const h = y[p];
+                let leftMin = h, k = p - 1;
+                while (k >= 0 && y[k] <= h) { if (y[k] < leftMin) leftMin = y[k]; k--; }
+                let rightMin = h; k = p + 1;
+                while (k < n && y[k] <= h) { if (y[k] < rightMin) rightMin = y[k]; k++; }
+                return { idx: p, prominence: h - Math.max(leftMin, rightMin) };
+            });
+        }
+
+        // ===== 規格線（Limit line）=====
+        function parseLimitPoints(text) {
+            const str = text.trim();
+            if (!str) throw new Error('請輸入規格值');
+            if (str.indexOf(',') < 0 && str.indexOf(';') < 0) {
+                const c = parseSIValue(str);
+                if (isNaN(c)) throw new Error('規格值不是有效數字');
+                return { constant: c, points: [] };
+            }
+            const pts = str.split(';').map(s => s.trim()).filter(Boolean).map(pair => {
+                const parts = pair.split(',').map(s => s.trim());
+                if (parts.length !== 2) throw new Error('每個規格點要寫成「X,Y」，點和點之間用分號 ; 隔開');
+                const x = parseSIValue(parts[0]), y = parseSIValue(parts[1]);
+                if (isNaN(x) || isNaN(y)) throw new Error('規格點包含無效數字：' + pair);
+                return [x, y];
+            });
+            if (pts.length < 2) throw new Error('至少需要兩個規格點（或只填一個數字代表水平線）');
+            return { constant: null, points: pts };
+        }
+
+        function addLimitFromForm() {
+            try {
+                const parsed = parseLimitPoints(document.getElementById('limitPoints').value);
+                const type = document.getElementById('limitType').value;
+                const id = 'L' + (++state.limitCounter);
+                const name = document.getElementById('limitName').value.trim() || ('Limit ' + state.limitCounter);
+                state.limits.push({ id: id, name: name, type: type, constant: parsed.constant, points: parsed.points });
+                document.getElementById('limitName').value = '';
+                document.getElementById('limitPoints').value = '';
+                refresh({ panels: true });
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+        function removeLimit(id) {
+            state.limits = state.limits.filter(l => l.id !== id);
+            delete state.styles['limit:' + id];
+            refresh({ panels: true });
+        }
+
+        function renderLimitList() {
+            const el = document.getElementById('limitList');
+            el.innerHTML = state.limits.map(l => {
+                const desc = l.constant !== null ? 'Y = ' + fmt(l.constant) : l.points.map(p => '(' + fmt(p[0]) + ', ' + fmt(p[1]) + ')').join(' → ');
+                return '<div class="limit-row"><span class="name" title="' + escapeHtml(desc) + '"><b>' + escapeHtml(l.name) + '</b> ' +
+                    (l.type === 'upper' ? '上限' : '下限') + '：' + escapeHtml(desc) + '</span>' +
+                    '<button class="small-btn red" data-remove-limit="' + l.id + '">刪除</button></div>';
+            }).join('');
+
+            const specEl = document.getElementById('specRoleList');
+            const specs = buildDataTraces().filter(t => t.isSpec);
+            if (!specs.length) { specEl.innerHTML = ''; return; }
+            specEl.innerHTML = '<div class="trace-group-title">CSV 中的 spec 欄位</div>' + specs.map(t => {
+                const role = state.specRoles[t.key] || 'none';
+                return '<div class="limit-row"><span class="name" title="' + escapeHtml(t.name) + '">' + escapeHtml(t.name) + '</span>' +
+                    '<select data-spec-key="' + t.key + '">' +
+                    '<option value="none"' + (role === 'none' ? ' selected' : '') + '>不判定</option>' +
+                    '<option value="lower"' + (role === 'lower' ? ' selected' : '') + '>當作下限</option>' +
+                    '<option value="upper"' + (role === 'upper' ? ' selected' : '') + '>當作上限</option>' +
+                    '</select></div>';
+            }).join('');
+        }
+        document.getElementById('limitList').addEventListener('click', function(e) {
+            const id = e.target.getAttribute('data-remove-limit');
+            if (id) removeLimit(id);
+        });
+        document.getElementById('specRoleList').addEventListener('change', function(e) {
+            const key = e.target.getAttribute('data-spec-key');
+            if (!key) return;
+            state.specRoles[key] = e.target.value;
+            refresh();
+        });
+
+        // 建立「給 X 求規格值」的函式；超出規格線 X 範圍回傳 undefined
+        // 同一個 X 有兩個值（階梯狀規格）時取比較嚴格的那個
+        function makeLimitFn(points, constant, type) {
+            if (constant !== null && constant !== undefined) return () => constant;
+            const pts = points.filter(p => isValidNumber(p[0]) && isValidNumber(p[1]))
+                .map((p, i) => ({ x: p[0], y: p[1], i: i }))
+                .sort((a, b) => a.x - b.x || a.i - b.i);
+            const n = pts.length;
+            if (n < 2) return () => undefined;
+            const xs = pts.map(p => p.x);
+            const strict = (a, b) => type === 'upper' ? Math.min(a, b) : Math.max(a, b);
+            return function(xq) {
+                if (xq < xs[0] || xq > xs[n - 1]) return undefined;
+                // 二分搜尋：第一個 x >= xq 的位置
+                let lo = 0, hi = n;
+                while (lo < hi) { const mid = (lo + hi) >> 1; if (xs[mid] < xq) lo = mid + 1; else hi = mid; }
+                if (lo < n && xs[lo] === xq) {
+                    let v = pts[lo].y, k = lo + 1;
+                    while (k < n && xs[k] === xq) { v = strict(v, pts[k].y); k++; }
+                    return v;
+                }
+                const a = pts[lo - 1], b = pts[lo];
+                return a.y + (b.y - a.y) * (xq - a.x) / (b.x - a.x);
+            };
+        }
+
+        function evaluateLimits(dataTraces, measure) {
+            const limits = [];
+            // 手動規格線
+            const allX = [];
+            measure.forEach(t => { for (let i = 0; i < t.x.length; i++) if (isValidNumber(t.x[i])) allX.push(t.x[i]); });
+            let gxMin = Infinity, gxMax = -Infinity;
+            allX.forEach(v => { if (v < gxMin) gxMin = v; if (v > gxMax) gxMax = v; });
+            if (!allX.length) {
+                dataTraces.forEach(t => t.x.forEach(v => { if (v < gxMin) gxMin = v; if (v > gxMax) gxMax = v; }));
+            }
+            const manualLines = [];
+            state.limits.forEach(l => {
+                const xs = l.constant !== null ? [gxMin, gxMax] : l.points.map(p => p[0]);
+                const ys = l.constant !== null ? [l.constant, l.constant] : l.points.map(p => p[1]);
+                manualLines.push({ id: l.id, name: l.name, type: l.type, xs: xs, ys: ys });
+                limits.push({ name: l.name, type: l.type, fn: makeLimitFn(l.points, l.constant, l.type), dsId: null,
+                              enabled: !state.styles['limit:' + l.id] || state.styles['limit:' + l.id].visible });
+            });
+            // CSV spec 欄位
+            dataTraces.forEach(t => {
+                const role = state.specRoles[t.key];
+                if (!t.isSpec || !role || role === 'none') return;
+                const pts = [];
+                for (let i = 0; i < t.x.length; i++) if (isValidNumber(t.x[i]) && isValidNumber(t.y[i])) pts.push([t.x[i], t.y[i]]);
+                limits.push({ name: t.name, type: role, fn: makeLimitFn(pts, null, role), dsId: t.ds.id, enabled: true });
+            });
+
+            const results = [];
+            const failX = [], failY = [];
+            limits.forEach(lim => {
+                if (!lim.enabled) return;
+                measure.forEach(t => {
+                    if (lim.dsId && t.ds.id !== lim.dsId) return;   // CSV spec 只判定同一個檔案
+                    let checked = 0, fails = 0, worst = Infinity, worstX = null, worstY = null;
+                    for (let i = 0; i < t.x.length; i++) {
+                        const xv = t.x[i], yv = t.y[i];
+                        if (!isValidNumber(xv) || !isValidNumber(yv)) continue;
+                        const L = lim.fn(xv);
+                        if (!isValidNumber(L)) continue;
+                        checked++;
+                        const margin = lim.type === 'upper' ? L - yv : yv - L;   // 正數＝符合規格，負數＝超出
+                        if (margin < worst) { worst = margin; worstX = xv; worstY = yv; }
+                        if (margin < 0) { fails++; failX.push(xv); failY.push(yv); }
+                    }
+                    results.push({
+                        trace: t.name, color: t.style.color, limit: lim.name, type: lim.type,
+                        verdict: checked === 0 ? 'N/A' : (fails ? 'FAIL' : 'PASS'),
+                        worstMargin: checked ? worst : null, worstX: worstX, worstY: worstY,
+                        fails: fails, checked: checked
+                    });
+                });
+            });
+            let summary = null;
+            const judged = results.filter(r => r.verdict !== 'N/A');
+            if (judged.length) summary = judged.some(r => r.verdict === 'FAIL') ? 'FAIL' : 'PASS';
+            return { manualLines, results, failX, failY, summary };
+        }
+
+        // ===== 結果表格（Marker／峰值／Pass-Fail）＋ 複製／匯出 =====
+        function toolbarButtons(kind) {
+            return '<div class="btn-row" style="margin-top:0">' +
+                '<button class="small-btn teal" onclick="copyTable(\'' + kind + '\')">📋 複製表格</button>' +
+                '<button class="small-btn green" onclick="exportTable(\'' + kind + '\')">⬇️ 匯出 CSV</button>' +
+                '</div>';
+        }
+
+        function renderResultTables() {
+            renderLimitResults();
+            renderPeakResults();
+            renderMarkerTable();
+        }
+
+        function renderLimitResults() {
+            const sec = document.getElementById('limitResultSection');
+            const res = lastRender.limitResults;
+            if (!res.length) { sec.style.display = 'none'; sec.innerHTML = ''; return; }
+            sec.style.display = 'block';
+            const sum = lastRender.limitSummary;
+            let html = '<div class="table-toolbar"><h4>規格判定結果 ' +
+                (sum ? '<span class="verdict ' + sum.toLowerCase() + '">整體 ' + sum + '</span>' : '') + '</h4>' + toolbarButtons('limit') + '</div>';
+            html += '<div style="overflow-x:auto"><table class="marker-table"><thead><tr>' +
+                '<th>曲線</th><th>規格</th><th>類型</th><th>判定</th><th>最差餘量<br><span style="font-size:10px;font-weight:normal">(負數＝超出)</span></th><th>最差位置 X</th><th>該點 Y</th><th>超出點數／檢查點數</th>' +
+                '</tr></thead><tbody>';
+            res.forEach(r => {
+                const cls = r.verdict === 'PASS' ? 'pass' : r.verdict === 'FAIL' ? 'fail' : 'na';
+                html += '<tr><td style="border-left: 3px solid ' + escapeHtml(r.color) + ';">' + escapeHtml(r.trace) + '</td>' +
+                    '<td>' + escapeHtml(r.limit) + '</td><td>' + (r.type === 'upper' ? '上限' : '下限') + '</td>' +
+                    '<td style="text-align:center"><span class="verdict ' + cls + '">' + r.verdict + '</span></td>' +
+                    '<td style="font-family:monospace">' + fmt(r.worstMargin) + '</td>' +
+                    '<td style="font-family:monospace">' + fmt(r.worstX) + '</td>' +
+                    '<td style="font-family:monospace">' + fmt(r.worstY) + '</td>' +
+                    '<td style="text-align:center">' + r.fails + ' / ' + r.checked + '</td></tr>';
+            });
+            html += '</tbody></table></div>';
+            sec.innerHTML = html;
+        }
+
+        function renderPeakResults() {
+            const sec = document.getElementById('peakResultSection');
+            const peaks = lastRender.peaks;
+            if (!state.peakConfig || !peaks.length) { sec.style.display = 'none'; sec.innerHTML = ''; return; }
+            sec.style.display = 'block';
+            let html = '<div class="table-toolbar"><h4>峰值／谷值結果</h4>' + toolbarButtons('peak') + '</div>';
+            html += '<div style="overflow-x:auto"><table class="marker-table"><thead><tr>' +
+                '<th>曲線</th><th>類型</th><th>X</th><th>Y</th><th>突出量</th></tr></thead><tbody>';
+            peaks.forEach(p => {
+                html += '<tr><td style="border-left: 3px solid ' + escapeHtml(p.color) + ';">' + escapeHtml(p.name) + '</td>' +
+                    '<td>' + p.kind + '</td><td style="font-family:monospace">' + fmt(p.x) + '</td>' +
+                    '<td style="font-family:monospace;font-weight:bold">' + fmt(p.y) + '</td>' +
+                    '<td style="font-family:monospace">' + (p.prominence === null ? '-' : fmt(p.prominence)) + '</td></tr>';
+            });
+            html += '</tbody></table></div>';
+            sec.innerHTML = html;
+        }
+
+        function renderMarkerTable() {
+            const tableContent = document.getElementById('markerTableContent');
+            const markers = lastRender.markers;
+            if (!markers.length) {
                 tableContent.innerHTML = '<div style="color: #666; font-size: 14px; padding: 20px; text-align: center;">尚未新增任何 Marker</div>';
                 return;
             }
-            
-            // 排序模式圖示
-            var sortIcon = '';
-            if (globalSortMode === 'desc') {
-                sortIcon = '↓ 大→小';
-            } else if (globalSortMode === 'asc') {
-                sortIcon = '↑ 小→大';
-            } else {
-                sortIcon = '= 圖例順序';
-            }
-            
-            // 生成表格 HTML
-            var html = '';
-            
-            var markers = markerKeys.map(key => fixedMarkers[key]);
-            
-            html += '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">';
-            html += '<h4 style="color: #667eea; margin: 0;">數值表</h4>';
-            html += '<button style="padding: 6px 12px; background-color: #17a2b8; color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 12px;" onclick="toggleGlobalSortMode()" onmouseover="this.style.backgroundColor=\'#138496\'" onmouseout="this.style.backgroundColor=\'#17a2b8\'" title="切換排序模式">' + sortIcon + '</button>';
-            html += '</div>';
-            
-            html += '<table class="marker-table">';
-            html += '<thead><tr>';
-            html += '<th style="width: 80px;">Marker</th>';
-            html += '<th style="width: 100px;">位置<br><span style="font-size: 10px; font-weight: normal;">(雙擊編輯)</span></th>';
-            html += '<th style="width: 200px;">曲線名稱</th>';
-            html += '<th style="width: 120px;">數值</th>';
-            html += '<th style="width: 80px;">操作</th>';
-            html += '</tr></thead><tbody>';
-            
-            for (var i = 0; i < markers.length; i++) {
-                var marker = markers[i];
-                var markerLabel = marker.mode === 'x' ? 'X Marker' : 'Y Marker';
-                var markerColor = marker.mode === 'x' ? '#ff6b6b' : '#4ecdc4';
-                var positionValue = marker.mode === 'x' ? marker.x.toFixed(3) : marker.y.toFixed(3);
-                
-                // 根據全域排序模式排序數據點
-                var sortedDataPoints = sortDataPoints(marker.dataPoints, marker.mode, globalSortMode);
-                
-                for (var j = 0; j < sortedDataPoints.length; j++) {
-                    var point = sortedDataPoints[j];
-                    var valueToShow = marker.mode === 'x' ? point.y.toFixed(3) : point.x.toFixed(3);
-                    
-                    html += '<tr>';
-                    if (j === 0) {
-                        html += '<td rowspan="' + sortedDataPoints.length + '" class="marker-header-cell" style="background-color: ' + markerColor + '; color: white; text-align: center;">' + markerLabel + '</td>';
-                        html += '<td rowspan="' + sortedDataPoints.length + '" class="marker-header-cell" style="text-align: center; cursor: pointer;" ondblclick="editMarkerPosition(\'' + marker.id + '\')" title="雙擊編輯位置">' + positionValue + '</td>';
-                    }
-                    html += '<td style="border-left: 3px solid ' + escapeHtml(point.color) + ';">' + escapeHtml(point.name) + '</td>';
-                    html += '<td style="font-family: monospace; font-weight: bold;">' + valueToShow + '</td>';
-                    if (j === 0) {
-                        html += '<td rowspan="' + sortedDataPoints.length + '" style="text-align: center;">';
-                        html += '<button class="marker-delete-btn" onclick="removeFixedMarkerById(\'' + marker.id + '\')">刪除</button>';
-                        html += '</td>';
-                    }
-                    html += '</tr>';
+            const sortIcon = state.sortMode === 'desc' ? '↓ 大→小' : state.sortMode === 'asc' ? '↑ 小→大' : '= 圖例順序';
+            let html = '<div class="table-toolbar"><h4>數值表</h4><div class="btn-row" style="margin-top:0">' +
+                '<button class="small-btn teal" onclick="toggleGlobalSortMode()" title="切換排序模式">' + sortIcon + '</button>' +
+                '<button class="small-btn teal" onclick="copyTable(\'marker\')">📋 複製表格</button>' +
+                '<button class="small-btn green" onclick="exportTable(\'marker\')">⬇️ 匯出 CSV</button>' +
+                '<button class="small-btn red" onclick="clearAllMarkers()">清除所有 Marker</button>' +
+                '</div></div>';
+            html += '<table class="marker-table"><thead><tr>' +
+                '<th style="width: 80px;">Marker</th>' +
+                '<th style="width: 100px;">位置<br><span style="font-size: 10px; font-weight: normal;">(雙擊編輯)</span></th>' +
+                '<th style="width: 200px;">曲線名稱</th><th style="width: 120px;">數值</th><th style="width: 80px;">操作</th>' +
+                '</tr></thead><tbody>';
+            markers.forEach((marker, i) => {
+                const label = marker.mode === 'x' ? 'X Marker' : 'Y Marker';
+                const color = marker.mode === 'x' ? '#ff6b6b' : '#4ecdc4';
+                const pts = sortDataPoints(marker.dataPoints, marker.mode, state.sortMode);
+                const rows = Math.max(pts.length, 1);
+                const head = '<td rowspan="' + rows + '" class="marker-header-cell" style="background-color: ' + color + '; color: white; text-align: center;">' + label + '</td>' +
+                    '<td rowspan="' + rows + '" class="marker-header-cell" style="text-align: center; cursor: pointer;" ondblclick="editMarkerPosition(\'' + marker.id + '\')" title="雙擊編輯位置">' + fmt(marker.value) + '</td>';
+                const del = '<td rowspan="' + rows + '" style="text-align: center;"><button class="marker-delete-btn" onclick="removeFixedMarkerById(\'' + marker.id + '\')">刪除</button></td>';
+                if (!pts.length) {
+                    html += '<tr>' + head + '<td colspan="2" style="color:#999">（沒有曲線通過此位置）</td>' + del + '</tr>';
                 }
-                
-                // 在每個 marker 後添加分隔行（除了最後一個）
+                pts.forEach((p, j) => {
+                    html += '<tr>' + (j === 0 ? head : '') +
+                        '<td style="border-left: 3px solid ' + escapeHtml(p.color) + ';">' + escapeHtml(p.name) + '</td>' +
+                        '<td style="font-family: monospace; font-weight: bold;">' + fmt(marker.mode === 'x' ? p.y : p.x) + '</td>' +
+                        (j === 0 ? del : '') + '</tr>';
+                });
                 if (i < markers.length - 1) {
                     html += '<tr class="marker-separator"><td colspan="5" style="height: 3px; background-color: #333; padding: 0;"></td></tr>';
                 }
-            }
-            
+            });
             html += '</tbody></table>';
-            
             tableContent.innerHTML = html;
         }
-        
-        // 根據排序模式排序數據點
-        function sortDataPoints(dataPoints, mode, sortMode) {
-            var sorted = dataPoints.slice();
-            
-            if (sortMode === 'desc') {
-                if (mode === 'x') {
-                    sorted.sort(function(a, b) { return b.y - a.y; });
-                } else {
-                    sorted.sort(function(a, b) { return b.x - a.x; });
-                }
-            } else if (sortMode === 'asc') {
-                if (mode === 'x') {
-                    sorted.sort(function(a, b) { return a.y - b.y; });
-                } else {
-                    sorted.sort(function(a, b) { return a.x - b.x; });
-                }
-            }
-            
-            return sorted;
-        }
-        
-        // 切換全域排序模式
-        function toggleGlobalSortMode() {
-            if (globalSortMode === 'desc') {
-                globalSortMode = 'asc';
-            } else if (globalSortMode === 'asc') {
-                globalSortMode = 'legend';
-            } else {
-                globalSortMode = 'desc';
-            }
-            
-            updateMarkerTable();
-        }
-        
-        // 編輯 Marker 位置
-        function editMarkerPosition(markerId) {
-            var marker = fixedMarkers[markerId];
-            if (!marker) return;
-            
-            var currentValue = marker.mode === 'x' ? marker.x : marker.y;
-            var newValue = prompt('請輸入新的位置值：', currentValue.toFixed(3));
-            
-            if (newValue === null || newValue === '') return;
-            
-            newValue = parseFloat(newValue);
-            if (isNaN(newValue)) {
-                alert('請輸入有效的數字');
-                return;
-            }
-            
-            var mode = marker.mode;
-            
-            removeFixedMarkerById(markerId);
-            
-            if (mode === 'x') {
-                addFixedMarker(newValue, 0, mode);
-            } else {
-                addFixedMarker(0, newValue, mode);
-            }
-        }
-        
-        // 批量新增 Marker
-        function addBatchMarkers() {
-            var input = document.getElementById('batchMarkerInput');
-            var inputValue = input.value.trim();
-            
-            if (!inputValue) {
-                alert('請輸入要新增的 Marker 位置');
-                return;
-            }
-            
-            var match = inputValue.match(/^([XYxy])\s*:\s*(.+)$/);
-            if (!match) {
-                alert('格式錯誤！請使用格式：X:值1,值2,值3 或 Y:值1,值2,值3');
-                return;
-            }
-            
-            var mode = match[1].toLowerCase();
-            var valuesStr = match[2];
-            var values = valuesStr.split(',').map(function(v) { return parseFloat(v.trim()); });
-            
-            var invalidValues = values.filter(function(v) { return isNaN(v); });
-            if (invalidValues.length > 0) {
-                alert('包含無效的數字值');
-                return;
-            }
-            
-            for (var i = 0; i < values.length; i++) {
-                if (mode === 'x') {
-                    addFixedMarker(values[i], 0, 'x');
-                } else {
-                    addFixedMarker(0, values[i], 'y');
-                }
-            }
-            
-            input.value = '';
-            alert('成功新增 ' + values.length + ' 個 ' + mode.toUpperCase() + ' Marker');
-        }
-        
-        // 設置點擊事件監聽器
-        function setupMarkerClickListeners() {
-            var plotElement = document.getElementById('plotDiv');
-            if (!plotElement) return;
-            
-            plotElement.on('plotly_click', function(data) {
-                if (data.points && data.points.length > 0) {
-                    var point = data.points[0];
-                    var x = point.x;
-                    var y = point.y;
-                    
-                    // 檢測是否按下 Ctrl 鍵（或 Mac 的 Command 鍵）
-                    var ctrlKey = data.event.ctrlKey || data.event.metaKey;
-                    
-                    toggleFixedMarker(x, y, ctrlKey);
-                }
-            });
-        }
-        
-        // ========== Marker 功能結束 ==========
 
-        // SI 單位前綴解析函數
-        function parseSIValue(input) {
-            if (!input) return NaN;
-
-            const str = input.toString().trim();
-
-            const siPrefixes = {
-                'G': 1e9,
-                'M': 1e6,
-                'k': 1e3,
-                'm': 1e-3,
-                'u': 1e-6,
-                'n': 1e-9,
-                'p': 1e-12
-            };
-
-            const match = str.match(/^([+-]?[\d.]+(?:e[+-]?\d+)?)\s*([GMkmunp])$/);
-
-            if (match) {
-                const number = parseFloat(match[1]);
-                const prefix = match[2];
-
-                if (!isNaN(number) && siPrefixes[prefix]) {
-                    return number * siPrefixes[prefix];
-                }
+        // 取得表格內容（二維陣列），給複製／匯出使用；數值保留完整精度
+        function getTableRows(kind) {
+            if (kind === 'marker') {
+                const rows = [['Marker', '位置', '曲線名稱', 'X', 'Y']];
+                lastRender.markers.forEach(m => {
+                    const pts = sortDataPoints(m.dataPoints, m.mode, state.sortMode);
+                    if (!pts.length) rows.push([m.mode === 'x' ? 'X Marker' : 'Y Marker', m.value, '', '', '']);
+                    pts.forEach(p => rows.push([m.mode === 'x' ? 'X Marker' : 'Y Marker', m.value, p.name, p.x, p.y]));
+                });
+                return rows;
             }
-            return parseFloat(str);
+            if (kind === 'peak') {
+                const rows = [['曲線', '類型', 'X', 'Y', '突出量']];
+                lastRender.peaks.forEach(p => rows.push([p.name, p.kind, p.x, p.y, p.prominence === null ? '' : p.prominence]));
+                return rows;
+            }
+            if (kind === 'limit') {
+                const rows = [['曲線', '規格', '類型', '判定', '最差餘量', '最差位置X', '該點Y', '超出點數', '檢查點數']];
+                lastRender.limitResults.forEach(r => rows.push([r.trace, r.limit, r.type === 'upper' ? '上限' : '下限', r.verdict,
+                    r.worstMargin === null ? '' : r.worstMargin, r.worstX === null ? '' : r.worstX, r.worstY === null ? '' : r.worstY, r.fails, r.checked]));
+                return rows;
+            }
+            return [];
         }
 
-        function updatePlot() {
-            if (!currentLayout || !currentTraces) return;
-            
-            const plotElement = document.getElementById('plotDiv');
-            if (!plotElement || !plotElement.layout) {
-                Plotly.newPlot(plotDiv, currentTraces, currentLayout, currentConfig);
-                return;
-            }
-
-            const xMinVal = parseSIValue(xMin.value);
-            const xMaxVal = parseSIValue(xMax.value);
-            const yMinVal = parseFloat(yMin.value);
-            const yMaxVal = parseFloat(yMax.value);
-            
-            var updateObj = {};
-            
-            if (!isNaN(xMinVal) && !isNaN(xMaxVal)) {
-                updateObj['xaxis.range'] = [xMinVal, xMaxVal];
-                updateObj['xaxis.autorange'] = false;
-            } else {
-                updateObj['xaxis.autorange'] = true;
-            }
-            
-            if (!isNaN(yMinVal) && !isNaN(yMaxVal)) {
-                updateObj['yaxis.range'] = [yMinVal, yMaxVal];
-                updateObj['yaxis.autorange'] = false;
-            } else {
-                updateObj['yaxis.autorange'] = true;
-            }
-            
-            if (Object.keys(updateObj).length > 0) {
-                Plotly.relayout(plotDiv, updateObj);
-            }
+        function cellText(v) {
+            return typeof v === 'number' ? String(v) : String(v === null || v === undefined ? '' : v);
         }
 
+        function copyTable(kind) {
+            const rows = getTableRows(kind);
+            // Tab 分隔，貼到 Excel 會自動分欄
+            const text = rows.map(r => r.map(c => cellText(c).replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\r\n');
+            const done = () => showToast('已複製 ' + (rows.length - 1) + ' 列，可直接貼到 Excel');
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text) && done());
+            } else if (fallbackCopy(text)) {
+                done();
+            }
+        }
+        function fallbackCopy(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            let ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+            document.body.removeChild(ta);
+            if (!ok) showToast('無法自動複製，請改用「匯出 CSV」');
+            return ok;
+        }
+
+        function exportTable(kind) {
+            const rows = getTableRows(kind);
+            const csv = rows.map(r => r.map(c => {
+                let s = cellText(c);
+                if (/[",\r\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+                return s;
+            }).join(',')).join('\r\n');
+            const names = { marker: 'markers', peak: 'peaks', limit: 'passfail' };
+            const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-').replace('T', '_');
+            // 開頭加 BOM，Excel 開啟 UTF-8 中文才不會亂碼
+            downloadBlob(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }),
+                (state.fileName || 'chart') + '_' + names[kind] + '_' + timestamp + '.csv');
+        }
+
+        function downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        // ===== 錯誤、狀態訊息 =====
         function showError(message) {
             errorDiv.textContent = message;
+            errorDiv.style.whiteSpace = 'pre-line';
             errorDiv.classList.add('active');
-            emptyState.style.display = 'flex';
-            chartTitle.style.display = 'none';
+            if (!state.datasets.length) {
+                emptyState.style.display = 'flex';
+                chartTitle.style.display = 'none';
+            }
         }
-
         function updateSaveStatus(message) {
-            if (saveStatus) {
-                saveStatus.textContent = message;
-                setTimeout(() => {
-                    if (saveStatus.textContent === message) {
-                        saveStatus.textContent = '';
-                    }
-                }, 3000);
-            }
+            saveStatus.textContent = message;
+            setTimeout(() => { if (saveStatus.textContent === message) saveStatus.textContent = ''; }, 3000);
         }
 
+        // ===== 另存 JPG =====
+        document.getElementById('saveJPG').addEventListener('click', () => {
+            if (!dataLoaded) { updateSaveStatus('請先載入 CSV 檔案'); return; }
+            saveAsJPG();
+        });
         function saveAsJPG() {
-            try {
-                updateSaveStatus('正在生成 JPG 圖片...');
-                
-                const timestamp = new Date().toISOString().slice(0,19).replace(/:/g,'-').replace('T','_');
-                const filename = `${originalFileName || 'chart'}_${timestamp}`;
-                const currentTitle = chartTitle.textContent || originalFileName || '圖表';
-                
-                Plotly.relayout(plotDiv, {
-                    'title': {
-                        text: currentTitle,
-                        font: {
-                            size: 20,
-                            color: '#333',
-                            family: 'Arial, sans-serif'
-                        },
-                        x: 0.5,
-                        xanchor: 'center'
-                    }
-                }).then(() => {
-                    return Plotly.downloadImage(plotDiv, {
-                        format: 'jpeg',
-                        width: 1280,
-                        height: 720,
-                        filename: filename
-                    });
-                }).then(() => {
-                    return Plotly.relayout(plotDiv, {
-                        'title': null
-                    });
-                }).then(() => {
-                    updateSaveStatus('JPG 圖片已成功保存：' + filename + '.jpeg');
-                }).catch((error) => {
-                    updateSaveStatus('保存 JPG 失敗：' + error.message);
-                    console.error('Error saving JPG:', error);
-                    Plotly.relayout(plotDiv, {'title': null});
-                });
-                
-            } catch (error) {
-                updateSaveStatus('保存 JPG 失敗：' + error.message);
-                console.error('Error saving JPG:', error);
-            }
+            updateSaveStatus('正在生成 JPG 圖片...');
+            const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-').replace('T', '_');
+            const filename = (state.fileName || 'chart') + '_' + timestamp;
+            const currentTitle = chartTitle.textContent || state.fileName || '圖表';
+            Plotly.relayout(plotDiv, {
+                title: { text: escapeHtml(currentTitle), font: { size: 20, color: '#333', family: 'Arial, sans-serif' }, x: 0.5, xanchor: 'center' }
+            }).then(() => Plotly.downloadImage(plotDiv, { format: 'jpeg', width: 1280, height: 720, filename: filename }))
+              .then(() => Plotly.relayout(plotDiv, { title: { text: '' } }))
+              .then(() => updateSaveStatus('JPG 圖片已成功保存：' + filename + '.jpeg'))
+              .catch(error => {
+                  updateSaveStatus('保存 JPG 失敗：' + error.message);
+                  console.error('Error saving JPG:', error);
+                  Plotly.relayout(plotDiv, { title: { text: '' } });
+              });
         }
 
-        function saveAsNewHTML() {
+        // ===== 另存 HTML（把整包 state 嵌入新的 HTML）=====
+        document.getElementById('saveHTML').addEventListener('click', () => {
+            if (!dataLoaded) { updateSaveStatus('請先載入 CSV 檔案'); return; }
             try {
                 updateSaveStatus('正在生成 HTML 檔案...');
-                
-                const embeddedData = {
-                    traces: currentTraces,
-                    layout: currentLayout,
-                    config: currentConfig,
-                    fileName: originalFileName || '圖表',
-                    title: chartTitle.textContent || originalFileName || '圖表',
-                    markers: fixedMarkers,
-                    globalSortMode: globalSortMode,
-                    markerIdCounter: markerIdCounter
-                };
-                
-                const plotElement = document.getElementById('plotDiv');
-                const embeddedRange = {
-                    xaxis: {
-                        range: plotElement && plotElement.layout && plotElement.layout.xaxis && plotElement.layout.xaxis.range 
-                            ? plotElement.layout.xaxis.range.slice() : null,
-                        autorange: plotElement && plotElement.layout && plotElement.layout.xaxis 
-                            ? (plotElement.layout.xaxis.autorange !== false) : true
-                    },
-                    yaxis: {
-                        range: plotElement && plotElement.layout && plotElement.layout.yaxis && plotElement.layout.yaxis.range 
-                            ? plotElement.layout.yaxis.range.slice() : null,
-                        autorange: plotElement && plotElement.layout && plotElement.layout.yaxis 
-                            ? (plotElement.layout.yaxis.autorange !== false) : true
-                    }
-                };
-                
-                const newHTML = generateHTMLWithEmbeddedData(embeddedData, embeddedRange);
-                
-                const timestamp = new Date().toISOString().slice(0,19).replace(/:/g,'-').replace('T','_');
-                const filename = `${originalFileName || 'chart'}_saved_${timestamp}.html`;
-                
-                const blob = new Blob([newHTML], {type: 'text/html;charset=utf-8'});
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = filename;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
-                
+                const html = generateHTMLWithEmbeddedData(getSaveState());
+                const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-').replace('T', '_');
+                const filename = (state.fileName || 'chart') + '_saved_' + timestamp + '.html';
+                downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), filename);
                 updateSaveStatus('檔案已成功保存：' + filename);
-                
             } catch (error) {
                 updateSaveStatus('保存失敗：' + error.message);
                 console.error('Error saving HTML:', error);
             }
+        });
+
+        // 複製一份 state，並記下目前畫面的縮放範圍
+        function getSaveState() {
+            const s = JSON.parse(JSON.stringify(state));
+            s.title = chartTitle.textContent || state.fileName || '圖表';
+            const xv = getViewRange('x'), yv = getViewRange('y');
+            if (xv && !xv.auto) s.axis.xRange = xv.range;
+            if (yv && !yv.auto) s.axis.yRange = yv.range;
+            return { version: 2, state: s };
+        }
+
+        // 從另存的 HTML 還原
+        function applySavedState(saved) {
+            if (!saved || !saved.state) return;
+            state = Object.assign(createEmptyState(), saved.state);
+            uiRevision++;
+            setTitle(state.title || state.fileName || '圖表');
+            syncAxisButtons();
+            setHoverMode(state.hoverMode);
+            fillRangeInputs();
+            refresh({ panels: true });
         }
 
         // 將 JSON 安全地嵌入腳本區塊：避免資料中的 script 結束標籤等字元提前結束腳本
@@ -1837,177 +2356,33 @@
                 .replace(/\u2029/g, '\\u2029');
         }
 
-        function generateHTMLWithEmbeddedData(embeddedData, embeddedRange) {
-            try {
-                const safeData = escapeJSONForScript(JSON.stringify(embeddedData, function(key, value) {
-                    if (typeof value === 'function' || value === undefined) {
-                        return null;
-                    }
-                    return value;
-                }, 2));
-                
-                const safeRange = escapeJSONForScript(JSON.stringify(embeddedRange, function(key, value) {
-                    if (typeof value === 'function' || value === undefined) {
-                        return null;
-                    }
-                    return value;
-                }, 2));
-                
-                let html = document.documentElement.outerHTML;
-                
-                html = html.replace(/\/\/ === 嵌入的數據 ===[\s\S]*?\/\/ === 嵌入代碼結束 ===\s*/g, '');
-                html = html.replace(/\/\/ 自動載入嵌入數據[\s\S]*?if \(typeof embeddedChartData[^}]+}\s*/g, '');
-                
-                // 標記字串拆開組合，避免上面的移除規則把這段範本本身也刪掉（否則再次另存會遺失資料）
-                const EMBED_BEGIN = '// === 嵌入的' + '數據 ===';
-                const EMBED_END = '// === 嵌入代碼' + '結束 ===';
-                const dataScript = `
-        ${EMBED_BEGIN}
-        let embeddedChartData = ${safeData};
-        let embeddedAxisRange = ${safeRange};
-        let isEmbeddedVersion = true;
+        function generateHTMLWithEmbeddedData(saved) {
+            const safeData = escapeJSONForScript(JSON.stringify(saved));
 
-        function loadEmbeddedData() {
-            if (!embeddedChartData) return;
-            
-            try {
-                currentTraces = embeddedChartData.traces;
-                currentLayout = embeddedChartData.layout;
-                currentConfig = embeddedChartData.config;
-                originalFileName = embeddedChartData.fileName || '圖表';
-                
-                // 恢復 marker 數據
-                if (embeddedChartData.markers) {
-                    fixedMarkers = embeddedChartData.markers;
-                }
-                if (embeddedChartData.globalSortMode) {
-                    globalSortMode = embeddedChartData.globalSortMode;
-                }
-                if (embeddedChartData.markerIdCounter) {
-                    markerIdCounter = embeddedChartData.markerIdCounter;
-                }
-                
-                const chartTitleElem = document.getElementById('chartTitle');
-                const titleInputElem = document.getElementById('titleInput');
-                if (chartTitleElem && titleInputElem) {
-                    const savedTitle = embeddedChartData.title || originalFileName;
-                    chartTitleElem.textContent = savedTitle;
-                    titleInputElem.value = savedTitle;
-                    chartTitleElem.style.display = 'inline-block';
-                }
-                
-                const plotDivElem = document.getElementById('plotDiv');
-                if (currentTraces && currentLayout && plotDivElem) {
-                    Plotly.newPlot(plotDivElem, currentTraces, currentLayout, currentConfig).then(() => {
-                        dataLoaded = true;
-                        const sidebarElem = document.getElementById('sidebar');
-                        const emptyStateElem = document.getElementById('emptyState');
-                        if (sidebarElem) sidebarElem.classList.add('active');
-                        if (emptyStateElem) emptyStateElem.style.display = 'none';
-                        
-                        // 設置 marker 點擊監聽器
-                        setupMarkerClickListeners();
-                        
-                        // 恢復 markers
-                        if (fixedMarkers && Object.keys(fixedMarkers).length > 0) {
-                            rebuildPlotMarkers();
-                        }
-                        
-                        if (embeddedAxisRange) {
-                            applyEmbeddedRange();
-                        }
-                        
-                        const fileInfoElem = document.getElementById('fileInfo');
-                        if (fileInfoElem) {
-                            fileInfoElem.textContent = '已載入嵌入的圖表數據：' + originalFileName;
-                            fileInfoElem.classList.add('active');
-                        }
-                    });
-                }
-                
-            } catch (error) {
-                console.error('載入嵌入數據失敗:', error);
-                if (typeof showError !== 'undefined') {
-                    showError('載入嵌入數據失敗：' + error.message);
-                }
-            }
-        }
+            // 複製目前頁面，清掉 Plotly 畫出來的內容與動態表格，避免另存檔帶著舊畫面
+            const clone = document.documentElement.cloneNode(true);
+            const cPlot = clone.querySelector('#plotDiv');
+            if (cPlot) { cPlot.innerHTML = ''; cPlot.removeAttribute('class'); cPlot.removeAttribute('style'); }
+            clone.querySelectorAll('#js-plotly-tester, style[id^="plotly.js"]').forEach(n => n.remove());
+            ['traceList', 'fileList', 'limitList', 'specRoleList', 'limitResultSection', 'peakResultSection', 'markerTableContent'].forEach(id => {
+                const n = clone.querySelector('#' + id);
+                if (n) n.innerHTML = '';
+            });
+            let html = '<!DOCTYPE html>\n' + clone.outerHTML;
 
-        function applyEmbeddedRange() {
-            if (!embeddedAxisRange) return;
-            const plotDivElem = document.getElementById('plotDiv');
-            if (!plotDivElem || !window.Plotly) return;
-            
-            setTimeout(function() {
-                try {
-                    const updateObj = {};
-                    const xMinElem = document.getElementById('xMin');
-                    const xMaxElem = document.getElementById('xMax');
-                    const yMinElem = document.getElementById('yMin');
-                    const yMaxElem = document.getElementById('yMax');
-                    
-                    if (embeddedAxisRange.xaxis) {
-                        if (!embeddedAxisRange.xaxis.autorange && embeddedAxisRange.xaxis.range) {
-                            updateObj['xaxis.range'] = embeddedAxisRange.xaxis.range;
-                            updateObj['xaxis.autorange'] = false;
-                            
-                            if (xMinElem && xMaxElem) {
-                                xMinElem.value = embeddedAxisRange.xaxis.range[0].toFixed(4);
-                                xMaxElem.value = embeddedAxisRange.xaxis.range[1].toFixed(4);
-                            }
-                        }
-                    }
-                    
-                    if (embeddedAxisRange.yaxis) {
-                        if (!embeddedAxisRange.yaxis.autorange && embeddedAxisRange.yaxis.range) {
-                            updateObj['yaxis.range'] = embeddedAxisRange.yaxis.range;
-                            updateObj['yaxis.autorange'] = false;
-                            
-                            if (yMinElem && yMaxElem) {
-                                yMinElem.value = embeddedAxisRange.yaxis.range[0].toFixed(4);
-                                yMaxElem.value = embeddedAxisRange.yaxis.range[1].toFixed(4);
-                            }
-                        }
-                    }
-                    
-                    if (Object.keys(updateObj).length > 0) {
-                        Plotly.relayout(plotDivElem, updateObj);
-                    }
-                    
-                } catch (error) {
-                    console.error('套用嵌入範圍失敗:', error);
-                }
-            }, 300);
-        }
-        
-        if (typeof embeddedChartData !== 'undefined' && embeddedChartData) {
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', loadEmbeddedData);
-            } else {
-                loadEmbeddedData();
-            }
-        }
-        ${EMBED_END}
-`;
-                
-                const scriptStartPattern = /(<script>\s*)(const fileInput|let currentLayout|var fixedMarkers)/;
-                const match = html.match(scriptStartPattern);
-                
-                if (match) {
-                    html = html.replace(scriptStartPattern, function(_, p1, p2) {
-                        return p1 + dataScript + '\n        ' + p2;
-                    });
-                } else {
-                    console.error('找不到插入點');
-                    throw new Error('無法找到合適的腳本插入位置');
-                }
-                
-                return html;
-                
-            } catch (error) {
-                console.error('生成 HTML 時發生錯誤:', error);
-                throw error;
-            }
+            html = html.replace(/\/\/ === 嵌入的數據 ===[\s\S]*?\/\/ === 嵌入代碼結束 ===\s*/g, '');
+
+            // 標記字串拆開組合，避免上面的移除規則把這段範本本身也刪掉（否則再次另存會遺失資料）
+            const EMBED_BEGIN = '// === 嵌入的' + '數據 ===';
+            const EMBED_END = '// === 嵌入代碼' + '結束 ===';
+            const dataScript = '\n        ' + EMBED_BEGIN + '\n' +
+                '        let embeddedChartData = ' + safeData + ';\n' +
+                '        document.addEventListener(\'DOMContentLoaded\', function() { applySavedState(embeddedChartData); });\n' +
+                '        ' + EMBED_END + '\n';
+
+            const scriptStartPattern = /(<script>\s*)(const fileInput)/;
+            if (!scriptStartPattern.test(html)) throw new Error('無法找到合適的腳本插入位置');
+            return html.replace(scriptStartPattern, (_, p1, p2) => p1 + dataScript + '\n        ' + p2);
         }
     </script>
 </body>
