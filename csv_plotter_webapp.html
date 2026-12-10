@@ -7,622 +7,286 @@
     <script src="https://cdn.plot.ly/plotly-4.3.1.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --primary-soft: #eff6ff;
+            --danger: #dc2626;
+            --danger-hover: #b91c1c;
+            --success: #16a34a;
+            --text: #1f2937;
+            --text-muted: #6b7280;
+            --border: #e5e7eb;
+            --border-strong: #d1d5db;
+            --bg: #f3f4f6;
+            --surface: #ffffff;
+            --surface-alt: #f9fafb;
+            --chart-h: max(520px, calc(100vh - 190px));
         }
-        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Segoe UI', 'Microsoft JhengHei', 'PingFang TC', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
             min-height: 100vh;
-            padding: 20px;
+            padding: 16px;
         }
-        
         .container {
-            max-width: 1600px;
+            max-width: 1680px;
             margin: 0 auto;
-            background: white;
-            border-radius: 15px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
             overflow: hidden;
         }
-        
-        .header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 20px 30px;
-            text-align: center;
-            position: relative;
-        }
-        
-        .header h1 {
-            font-size: 2em;
-            margin-bottom: 0;
+
+        /* 圖示（Lucide 線條圖示） */
+        .icon {
+            width: 16px;
+            height: 16px;
+            flex: none;
+            vertical-align: -3px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
         }
 
-        .help-button {
-            position: absolute;
-            right: 30px;
-            top: 50%;
-            transform: translateY(-50%);
-            background: rgba(255, 255, 255, 0.2);
-            border: 2px solid white;
-            color: white;
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            font-size: 1.5em;
-            cursor: pointer;
-            transition: all 0.3s ease;
+        /* ===== 頂部工具列 ===== */
+        .topbar {
             display: flex;
             align-items: center;
-            justify-content: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface);
+            flex-wrap: wrap;
         }
-
-        .help-button:hover {
-            background: rgba(255, 255, 255, 0.3);
-            transform: translateY(-50%) scale(1.1);
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            font-size: 16px;
+            margin-right: 8px;
+            white-space: nowrap;
         }
-        
-        .controls {
-            padding: 20px 30px;
-            text-align: center;
-            background: #f8f9fa;
-        }
-        
-        .file-input-wrapper {
-            display: inline-block;
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .btn {
-            display: inline-block;
-            padding: 15px 40px;
-            font-size: 1.1em;
-            font-weight: bold;
-            color: white;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border: none;
-            border-radius: 50px;
+        .brand .icon { width: 22px; height: 22px; color: var(--primary); }
+        .topbar .spacer { flex: 1; }
+        .tbtn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 34px;
+            padding: 0 12px;
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            background: var(--surface);
+            color: var(--text);
+            font-size: 13px;
+            font-weight: 600;
             cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            white-space: nowrap;
+            transition: background 0.15s, border-color 0.15s;
         }
-        
-        .btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
-        }
-        
-        .btn:active {
-            transform: translateY(0);
-        }
-        
-        input[type="file"] {
-            position: absolute;
-            left: 0;
-            top: 0;
-            opacity: 0;
-            width: 100%;
-            height: 100%;
-            cursor: pointer;
-        }
-        
+        .tbtn:hover { background: var(--surface-alt); border-color: #9ca3af; }
+        .tbtn.primary { background: var(--primary); border-color: var(--primary); color: white; }
+        .tbtn.primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+        .tbtn.icon-only { width: 34px; padding: 0; justify-content: center; }
+        .tbtn input[type="file"] { display: none; }
         .file-info {
-            margin-top: 15px;
-            font-size: 1em;
-            color: #666;
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-left: 4px;
+            max-width: 420px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
-        
-        .file-info.active {
-            color: #667eea;
-            font-weight: bold;
-        }
+        .file-info.active { color: var(--text); }
+        .topbar .verdict { font-size: 13px; padding: 4px 12px; }
 
         .title-container {
-            padding: 15px 30px 0 30px;
+            padding: 12px 30px 0 30px;
             text-align: center;
             white-space: nowrap;
         }
-
         #chartTitle {
-            font-size: 1.5em;
-            font-weight: bold;
-            color: #333;
-            padding: 10px;
-            border: 2px solid transparent;
-            border-radius: 5px;
+            font-size: 1.35em;
+            font-weight: 700;
+            color: var(--text);
+            padding: 4px 10px;
+            border: 1px solid transparent;
+            border-radius: 6px;
             cursor: pointer;
-            transition: all 0.3s ease;
             display: inline-block;
             min-width: 200px;
         }
-
-        #chartTitle:hover {
-            background: #f0f0f0;
-            border-color: #667eea;
-        }
-
+        #chartTitle:hover { background: var(--surface-alt); border-color: var(--border-strong); }
         #titleInput {
             display: none;
-            font-size: 1.5em;
-            font-weight: bold;
-            padding: 10px;
-            border: 2px solid #667eea;
-            border-radius: 5px;
+            font-size: 1.35em;
+            font-weight: 700;
+            padding: 4px 10px;
+            border: 1px solid var(--primary);
+            border-radius: 6px;
             text-align: center;
             outline: none;
             min-width: 300px;
         }
+        #titleInput.active { display: inline-block; }
 
-        #titleInput.active {
-            display: inline-block;
-        }
+        .main-content { display: flex; }
 
-        .main-content {
-            display: flex;
-        }
-
+        /* ===== 側邊欄 ===== */
         .sidebar {
             width: 340px;
-            background: #f8f9fa;
-            padding: 20px;
-            border-right: 1px solid #dee2e6;
+            flex: none;
+            background: var(--surface-alt);
+            padding: 16px;
+            border-right: 1px solid var(--border);
             display: none;
-            max-height: 760px;
+            max-height: calc(var(--chart-h) + 50px);
             overflow-y: auto;
         }
-
-        .sidebar.active {
-            display: block;
-        }
-
-        .sidebar-section {
-            margin-bottom: 25px;
-            padding: 15px;
-            background: white;
+        .sidebar.active { display: block; }
+        .sidebar-tabs {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 2px;
+            margin-bottom: 12px;
+            position: sticky;
+            top: -16px;
+            z-index: 5;
+            background: #e5e7eb;
+            padding: 3px;
             border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         }
-
+        .sidebar-tab {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            padding: 6px 2px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .sidebar-tab:hover { color: var(--text); }
+        .sidebar-tab.active { background: var(--surface); color: var(--primary); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+        .sidebar-section {
+            margin-bottom: 12px;
+            padding: 14px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+        }
         .sidebar-section h3 {
-            font-size: 1em;
-            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+            color: var(--text);
             margin-bottom: 12px;
             padding-bottom: 8px;
-            border-bottom: 2px solid #667eea;
+            border-bottom: 1px solid var(--border);
         }
+        .sidebar-section h3 .icon { color: var(--primary); }
+        .sidebar-section[data-tab] { display: none; }
+        .sidebar-section[data-tab].tab-active { display: block; }
 
-        .hover-control {
-            margin-bottom: 15px;
-        }
-
+        /* 切換按鈕（懸停模式、線性／對數） */
         .hover-buttons {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            margin-top: 10px;
+            gap: 6px;
         }
-
         .hover-button {
-            padding: 8px 12px;
-            border: 2px solid #667eea;
-            background: white;
-            color: #667eea;
-            border-radius: 5px;
-            cursor: pointer;
-            font-weight: bold;
-            font-size: 0.85em;
-            transition: all 0.3s ease;
-        }
-
-        .hover-button:hover {
-            background: #f0f0ff;
-        }
-
-        .hover-button.active {
-            background: #667eea;
-            color: white;
-        }
-
-        .axis-control {
-            margin-bottom: 15px;
-        }
-
-        .axis-control label {
-            display: block;
-            font-weight: bold;
-            margin-bottom: 8px;
-            color: #555;
-            font-size: 0.95em;
-        }
-
-        .range-inputs {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .range-inputs input {
-            width: 100%;
-            padding: 6px 8px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            font-size: 0.9em;
-        }
-
-        .range-inputs input::placeholder {
-            color: #999;
-            font-size: 0.85em;
-        }
-
-        .apply-btn {
-            width: 100%;
-            padding: 10px;
-            background: #667eea;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            font-weight: bold;
-            margin-top: 10px;
-            transition: all 0.3s ease;
-        }
-
-        .apply-btn:hover {
-            background: #5568d3;
-        }
-
-        .chart-container {
-            flex: 1;
-            min-width: 0;
-            max-width: calc(100% - 360px);
-        }
-        
-        #plotDiv {
-            width: calc(100% - 20px);
-            max-width: 100%;
-            height: 700px;
-            padding: 20px 10px 20px 20px;
-        }
-        
-        .empty-state {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 700px;
-            color: #999;
-        }
-        
-        .empty-state svg {
-            width: 150px;
-            height: 150px;
-            margin-bottom: 20px;
-            opacity: 0.3;
-        }
-        
-        .empty-state p {
-            font-size: 1.3em;
-        }
-        
-        .loading {
-            display: none;
-            text-align: center;
-            padding: 20px;
-            color: #667eea;
-            font-size: 1.2em;
-        }
-        
-        .loading.active {
-            display: block;
-        }
-        
-        .error {
-            display: none;
-            background: #fee;
-            color: #c33;
-            padding: 15px;
-            margin: 20px;
-            border-radius: 8px;
-            border-left: 4px solid #c33;
-        }
-        
-        .error.active {
-            display: block;
-        }
-
-        /* Marker 表格樣式 */
-        .marker-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 10px;
-            background: white;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        .marker-table th {
-            background-color: #007acc;
-            color: white;
-            padding: 12px 8px;
-            text-align: center;
-            font-weight: bold;
-            border: 1px solid #005a9e;
-            font-size: 13px;
-        }
-        .marker-table td {
-            padding: 10px 8px;
-            border: 1px solid #ddd;
-            text-align: left;
-            font-size: 12px;
-        }
-        .marker-table tr:nth-child(even) {
-            background-color: #f9f9f9;
-        }
-        .marker-table tr:hover {
-            background-color: #f0f8ff;
-        }
-        .marker-header-cell {
-            font-weight: bold;
-            vertical-align: middle;
-        }
-        .marker-delete-btn {
-            padding: 4px 8px;
-            background-color: #dc3545;
-            color: white;
-            border: none;
-            border-radius: 3px;
-            cursor: pointer;
-            font-size: 11px;
-        }
-        .marker-delete-btn:hover {
-            background-color: #c82333;
-        }
-
-        /* Marker 容器 */
-        #markerTableContainer {
-            padding: 20px 30px;
-            background: #f8f9fa;
-            border-top: 2px solid #667eea;
-        }
-        #markerTableContainer h3 {
-            color: #333;
-            margin-bottom: 15px;
-        }
-
-        /* Modal 樣式 */
-        .modal {
-            display: none;
-            position: fixed;
-            z-index: 1000;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0, 0, 0, 0.5);
-            animation: fadeIn 0.3s ease;
-        }
-
-        .modal.active {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
-
-        .modal-content {
-            background: white;
-            border-radius: 15px;
-            width: 90%;
-            max-width: 700px;
-            max-height: 85vh;
-            overflow-y: auto;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-            animation: slideUp 0.3s ease;
-        }
-
-        @keyframes slideUp {
-            from {
-                transform: translateY(50px);
-                opacity: 0;
-            }
-            to {
-                transform: translateY(0);
-                opacity: 1;
-            }
-        }
-
-        .modal-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 20px 30px;
-            border-radius: 15px 15px 0 0;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .modal-header h2 {
-            margin: 0;
-            font-size: 1.5em;
-        }
-
-        .close-button {
-            background: none;
-            border: none;
-            color: white;
-            font-size: 2em;
-            cursor: pointer;
-            line-height: 1;
-            padding: 0;
-            width: 30px;
-            height: 30px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: transform 0.2s ease;
-        }
-
-        .close-button:hover {
-            transform: rotate(90deg);
-        }
-
-        .modal-body {
-            padding: 30px;
-            color: #333;
-            line-height: 1.8;
-        }
-
-        .help-section {
-            margin-bottom: 25px;
-        }
-
-        .help-section h3 {
-            color: #667eea;
-            font-size: 1.2em;
-            margin-bottom: 12px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .help-section p {
-            margin-bottom: 10px;
-            color: #555;
-        }
-
-        .help-section ul {
-            margin-left: 20px;
-            color: #555;
-        }
-
-        .help-section li {
-            margin-bottom: 8px;
-        }
-
-        .help-section code {
-            background: #f0f0f0;
-            padding: 2px 6px;
-            border-radius: 3px;
-            font-family: 'Courier New', monospace;
-            color: #667eea;
-            font-size: 0.9em;
-        }
-
-        .highlight-box {
-            background: #f0f5ff;
-            border-left: 4px solid #667eea;
-            padding: 15px;
-            border-radius: 5px;
-            margin: 15px 0;
-        }
-
-        .highlight-box strong {
-            color: #667eea;
-        }
-
-        @media (max-width: 1024px) {
-            .main-content {
-                flex-direction: column;
-            }
-            .sidebar {
-                width: 100%;
-                max-width: 100%;
-            }
-            .chart-container {
-                max-width: 100%;
-            }
-            .modal-content {
-                width: 95%;
-                max-height: 90vh;
-            }
-            .help-button {
-                right: 15px;
-                width: 35px;
-                height: 35px;
-                font-size: 1.3em;
-            }
-        }
-
-        /* ===== 新增功能樣式 ===== */
-        /* 側邊欄分頁：一次只顯示一組設定 */
-        .sidebar-tabs {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 6px;
-            margin-bottom: 15px;
-            position: sticky;
-            top: -20px;
-            background: #f8f9fa;
-            padding: 4px 0 8px;
-            z-index: 5;
-        }
-        .sidebar-tab {
-            padding: 8px 4px;
-            border: 2px solid #667eea;
-            background: white;
-            color: #667eea;
+            padding: 7px 10px;
+            border: 1px solid var(--border-strong);
+            background: var(--surface);
+            color: var(--text);
             border-radius: 6px;
             cursor: pointer;
-            font-weight: bold;
-            font-size: 0.85em;
-            white-space: nowrap;
+            font-weight: 600;
+            font-size: 12px;
         }
-        .sidebar-tab:hover { background: #f0f0ff; }
-        .sidebar-tab.active { background: #667eea; color: white; }
-        .sidebar-section[data-tab] { display: none; }
+        .hover-button:hover { background: var(--surface-alt); }
+        .hover-button.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+
         .axis-row {
             display: grid;
             grid-template-columns: 40px 1fr 1fr;
             gap: 6px;
             align-items: center;
             margin-bottom: 6px;
-            font-size: 0.9em;
+            font-size: 13px;
         }
-        .axis-row label { font-weight: bold; color: #555; }
+        .axis-row label { font-weight: 600; color: var(--text-muted); }
         .axis-row input {
             width: 100%;
             min-width: 0;
             padding: 6px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            font-size: 0.85em;
+            border: 1px solid var(--border-strong);
+            border-radius: 6px;
+            font-size: 12px;
         }
-        .sidebar-section[data-tab].tab-active { display: block; }
+
+        /* 一般按鈕：主要＝藍底；次要＝白底外框；刪除＝紅色 */
         .small-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
             padding: 6px 10px;
-            border: none;
-            border-radius: 4px;
-            background: #667eea;
+            border: 1px solid var(--primary);
+            border-radius: 6px;
+            background: var(--primary);
             color: white;
             cursor: pointer;
             font-size: 12px;
+            font-weight: 600;
             white-space: nowrap;
         }
-        .small-btn:hover { filter: brightness(0.92); }
-        .small-btn.gray { background: #6c757d; }
-        .small-btn.green { background: #28a745; }
-        .small-btn.teal { background: #17a2b8; }
-        .small-btn.red { background: #dc3545; }
-        .btn-row {
-            display: flex;
-            gap: 6px;
-            flex-wrap: wrap;
-            margin-top: 8px;
+        .small-btn:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+        .small-btn.gray, .small-btn.teal, .small-btn.green {
+            background: var(--surface);
+            border-color: var(--border-strong);
+            color: var(--text);
         }
+        .small-btn.gray:hover, .small-btn.teal:hover, .small-btn.green:hover { background: var(--surface-alt); border-color: #9ca3af; }
+        .small-btn.red, .marker-delete-btn {
+            background: var(--surface);
+            border: 1px solid #fecaca;
+            color: var(--danger);
+        }
+        .small-btn.red:hover, .marker-delete-btn:hover { background: #fef2f2; border-color: var(--danger); }
+        .marker-delete-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .btn-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+
         .file-row, .trace-row, .limit-row {
             display: flex;
             align-items: center;
             gap: 6px;
-            padding: 4px 0;
+            padding: 5px 0;
             font-size: 12px;
-            border-bottom: 1px dashed #eee;
+            border-bottom: 1px solid #f3f4f6;
         }
         .file-row .name, .trace-row .name, .limit-row .name {
             flex: 1;
@@ -631,46 +295,98 @@
             text-overflow: ellipsis;
             white-space: nowrap;
         }
+        .file-row .icon { color: var(--text-muted); width: 14px; height: 14px; margin-right: 2px; }
         .trace-row input[type="color"] {
-            width: 28px;
+            width: 26px;
             height: 22px;
             padding: 0;
-            border: 1px solid #ccc;
+            border: 1px solid var(--border-strong);
+            border-radius: 4px;
             background: none;
             cursor: pointer;
         }
-        .trace-row select, .form-grid select, .form-grid input {
+        .trace-row select, .form-grid select, .form-grid input, .limit-row select {
             font-size: 12px;
-            padding: 3px;
-            border: 1px solid #ccc;
-            border-radius: 3px;
+            padding: 4px;
+            border: 1px solid var(--border-strong);
+            border-radius: 6px;
+            background: var(--surface);
         }
-        .trace-group-title {
-            font-size: 12px;
-            font-weight: bold;
-            color: #667eea;
-            margin-top: 8px;
-        }
+        .trace-group-title { font-size: 12px; font-weight: 700; color: var(--text-muted); margin-top: 10px; }
         .form-grid {
             display: grid;
-            grid-template-columns: 90px 1fr;
+            grid-template-columns: 80px 1fr;
             gap: 6px;
             align-items: center;
             font-size: 12px;
             margin-bottom: 6px;
         }
-        .form-grid input[type="text"], .form-grid input[type="number"], .form-grid select {
-            width: 100%;
+        .form-grid input[type="text"], .form-grid input[type="number"], .form-grid select { width: 100%; }
+        .hint { font-size: 11px; color: var(--text-muted); margin-top: 6px; line-height: 1.5; }
+
+        /* ===== 圖表 ===== */
+        .chart-container { flex: 1; min-width: 0; }
+        #plotDiv {
+            width: calc(100% - 20px);
+            max-width: 100%;
+            height: var(--chart-h);
+            padding: 10px 10px 10px 20px;
         }
-        .hint {
-            font-size: 11px;
-            color: #777;
-            margin-top: 4px;
-            line-height: 1.5;
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            height: var(--chart-h);
+            color: var(--text-muted);
         }
-        .result-section {
-            margin-bottom: 25px;
+        .empty-state .icon { width: 64px; height: 64px; stroke-width: 1.5; opacity: 0.5; }
+        .empty-state p { font-size: 1.1em; }
+        .loading { display: none; text-align: center; padding: 12px; color: var(--primary); }
+        .loading.active { display: block; }
+        .error {
+            display: none;
+            background: #fef2f2;
+            color: #991b1b;
+            padding: 12px 16px;
+            margin: 16px;
+            border-radius: 8px;
+            border: 1px solid #fecaca;
         }
+        .error.active { display: block; }
+
+        /* ===== 結果區 ===== */
+        #markerTableContainer {
+            padding: 20px 24px;
+            border-top: 1px solid var(--border);
+            background: var(--surface);
+        }
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 16px;
+            margin-bottom: 12px;
+        }
+        .section-title .icon { color: var(--primary); width: 18px; height: 18px; }
+        .batch-box {
+            background: var(--surface-alt);
+            padding: 12px 14px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            border: 1px solid var(--border);
+        }
+        .batch-box h4 { font-size: 13px; margin-bottom: 8px; }
+        .batch-box .row { display: flex; gap: 8px; align-items: center; }
+        .batch-box input {
+            flex: 1;
+            padding: 7px 10px;
+            border: 1px solid var(--border-strong);
+            border-radius: 6px;
+            font-size: 13px;
+        }
+        .result-section { margin-bottom: 24px; }
         .table-toolbar {
             display: flex;
             justify-content: space-between;
@@ -679,57 +395,177 @@
             flex-wrap: wrap;
             margin-bottom: 10px;
         }
-        .table-toolbar h4 {
-            color: #667eea;
-            margin: 0;
+        .table-toolbar h4 { display: flex; align-items: center; gap: 8px; font-size: 15px; margin: 0; color: var(--text); }
+        .marker-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--surface);
+            border: 1px solid var(--border);
         }
+        .marker-table th {
+            background: var(--surface-alt);
+            color: var(--text);
+            padding: 9px 8px;
+            text-align: center;
+            font-weight: 700;
+            border: 1px solid var(--border);
+            font-size: 12px;
+        }
+        .marker-table td {
+            padding: 7px 8px;
+            border: 1px solid var(--border);
+            text-align: left;
+            font-size: 12px;
+        }
+        .marker-table tr:hover td { background-color: #f8fafc; }
+        .marker-header-cell { font-weight: 700; vertical-align: middle; }
         .verdict {
             display: inline-block;
             padding: 2px 10px;
-            border-radius: 12px;
+            border-radius: 999px;
             color: white;
-            font-weight: bold;
+            font-weight: 700;
             font-size: 12px;
         }
-        .verdict.pass { background: #28a745; }
-        .verdict.fail { background: #dc3545; }
-        .verdict.na { background: #6c757d; }
+        .verdict.pass { background: var(--success); }
+        .verdict.fail { background: var(--danger); }
+        .verdict.na { background: #9ca3af; }
         .toast {
             position: fixed;
             bottom: 24px;
             left: 50%;
             transform: translateX(-50%);
-            background: rgba(0, 0, 0, 0.8);
+            background: rgba(17, 24, 39, 0.9);
             color: white;
             padding: 10px 18px;
-            border-radius: 6px;
+            border-radius: 8px;
             font-size: 14px;
             z-index: 2000;
             display: none;
         }
         .toast.active { display: block; }
+
+        /* ===== 使用說明 ===== */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            inset: 0;
+            background-color: rgba(17, 24, 39, 0.45);
+        }
+        .modal.active { display: flex; align-items: center; justify-content: center; }
+        .modal-content {
+            background: var(--surface);
+            border-radius: 12px;
+            width: 90%;
+            max-width: 720px;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+        }
+        .modal-header {
+            position: sticky;
+            top: 0;
+            background: var(--surface);
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-header h2 { display: flex; align-items: center; gap: 8px; font-size: 18px; }
+        .close-button {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .close-button:hover { background: var(--surface-alt); color: var(--text); }
+        .close-button .icon { width: 20px; height: 20px; }
+        .modal-body { padding: 24px; color: var(--text); line-height: 1.75; }
+        .help-section { margin-bottom: 22px; }
+        .help-section h3 { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 15px; margin-bottom: 8px; }
+        .help-section h3 .icon { color: var(--primary); }
+        .help-section p { margin-bottom: 8px; color: #374151; }
+        .help-section ul { margin-left: 20px; color: #374151; }
+        .help-section li { margin-bottom: 6px; }
+        .help-section code {
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            padding: 1px 6px;
+            border-radius: 4px;
+            font-family: Consolas, 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+        .highlight-box {
+            background: var(--primary-soft);
+            border-left: 3px solid var(--primary);
+            padding: 12px 14px;
+            border-radius: 6px;
+            margin: 12px 0;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content { flex-direction: column; }
+            .sidebar { width: 100%; max-height: none; border-right: none; border-bottom: 1px solid var(--border); }
+            .file-info { max-width: 100%; }
+        }
     </style>
 </head>
 <body>
+    <!-- 線條圖示：Lucide (https://lucide.dev, ISC License) -->
+    <svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+        <symbol id="i-chart-line" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/> <path d="m19 9-5 5-4-4-3 3"/></symbol>
+        <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></symbol>
+        <symbol id="i-file-plus" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/> <path d="M14 2v5a1 1 0 0 0 1 1h5"/> <path d="M9 15h6"/> <path d="M12 18v-6"/></symbol>
+        <symbol id="i-save" viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/> <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/> <path d="M7 3v4a1 1 0 0 0 1 1h7"/></symbol>
+        <symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/> <circle cx="9" cy="9" r="2"/> <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol>
+        <symbol id="i-circle-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/> <path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"/> <path d="M12 17h.01"/></symbol>
+        <symbol id="i-files" viewBox="0 0 24 24"><path d="M15 2h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8"/> <path d="M16.706 2.706A2.4 2.4 0 0 0 15 2v5a1 1 0 0 0 1 1h5a2.4 2.4 0 0 0-.706-1.706z"/> <path d="M5 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 1.732-1"/></symbol>
+        <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/> <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/> <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/> <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/> <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+        <symbol id="i-ruler" viewBox="0 0 24 24"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/> <path d="m14.5 12.5 2-2"/> <path d="m11.5 9.5 2-2"/> <path d="m8.5 6.5 2-2"/> <path d="m17.5 15.5 2-2"/></symbol>
+        <symbol id="i-mountain" viewBox="0 0 24 24"><path d="m8 3 4 8 5-5 5 15H2z"/></symbol>
+        <symbol id="i-badge-check" viewBox="0 0 24 24"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76"/> <path d="m16 9-5.5 5.5L8 12"/></symbol>
+        <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/> <path d="M14 2v5a1 1 0 0 0 1 1h5"/> <path d="M10 9H8"/> <path d="M16 13H8"/> <path d="M16 17H8"/></symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+        <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/> <path d="m7 10 5 5 5-5"/></symbol>
+        <symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6"/> <path d="M14 11v6"/> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/> <path d="M3 6h18"/> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+        <symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/> <circle cx="12" cy="10" r="3"/></symbol>
+        <symbol id="i-mouse-pointer-2" viewBox="0 0 24 24"><path d="M13.97 15.76a3 3 0 0 1 1.8-1.8l5.71-2.08a1 1 0 0 0-.1-1.8l-17-7a1 1 0 0 0-1.3 1.3l7 17a1 1 0 0 0 1.86-.04z"/></symbol>
+        <symbol id="i-table-2" viewBox="0 0 24 24"><path d="M3 9h18"/> <path d="M9 3v18"/> <rect x="3" y="3" width="18" height="18" rx="2"/></symbol>
+        <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/> <path d="m15 5 4 4"/></symbol>
+        <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/> <path d="M12 16v-4"/> <path d="M12 8h.01"/></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></symbol>
+        <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/> <circle cx="12" cy="12" r="3"/></symbol>
+        <symbol id="i-arrow-up-down" viewBox="0 0 24 24"><path d="m21 16-4 4-4-4"/> <path d="M17 20V4"/> <path d="m3 8 4-4 4 4"/> <path d="M7 4v16"/></symbol>
+        <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 5v16"/> <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></symbol>
+        <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/> <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/> <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></symbol>
+        <symbol id="i-circle-plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/> <path d="M8 12h8"/> <path d="M12 8v8"/></symbol>
+    </svg>
     <div class="container">
-        <div class="header">
-            <h1>📊 CSV 資料圖表顯示器</h1>
-            <button class="help-button" onclick="openHelpModal()" title="使用說明">❓</button>
-        </div>
-
-        <div class="controls">
-            <div class="file-input-wrapper">
-                <button class="btn">📁 開啟 CSV（可多選）</button>
+        <header class="topbar">
+            <div class="brand"><svg class="icon"><use href="#i-chart-line"/></svg> CSV 圖表</div>
+            <label class="tbtn primary" title="開啟 CSV（可多選，會取代目前資料）"><svg class="icon"><use href="#i-folder-open"/></svg> 開啟 CSV
                 <input type="file" id="fileInput" accept=".csv,.txt" multiple>
-            </div>
-            <div class="file-input-wrapper" id="addFileWrapper" style="margin-left: 10px; display: none;">
-                <button class="btn" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%);">➕ 加入 CSV 疊圖</button>
+            </label>
+            <label class="tbtn" id="addFileWrapper" style="display: none;" title="保留目前資料，再疊加新的 CSV"><svg class="icon"><use href="#i-file-plus"/></svg> 加入疊圖
                 <input type="file" id="addFileInput" accept=".csv,.txt" multiple>
-            </div>
-            <div class="file-info" id="fileInfo">尚未選擇檔案</div>
-        </div>
+            </label>
+            <span class="file-info" id="fileInfo">尚未選擇檔案</span>
+            <span class="spacer"></span>
+            <span class="verdict" id="toolbarVerdict" style="display: none;" title="規格判定結果"></span>
+            <button class="tbtn" id="saveHTML" title="保存資料與所有設定，可再開啟繼續編輯"><svg class="icon"><use href="#i-save"/></svg> 另存 HTML</button>
+            <button class="tbtn" id="saveJPG" title="匯出 1280×720 圖片"><svg class="icon"><use href="#i-image"/></svg> 另存 JPG</button>
+            <button class="tbtn icon-only" onclick="openHelpModal()" title="使用說明"><svg class="icon"><use href="#i-circle-help"/></svg></button>
+        </header>
 
-        <div class="loading" id="loading">⏳ 正在載入資料...</div>
+        <div class="loading" id="loading">正在載入資料…</div>
         <div class="error" id="error"></div>
 
         <div class="title-container">
@@ -740,16 +576,15 @@
         <div class="main-content">
             <div class="sidebar" id="sidebar">
                 <div class="sidebar-tabs" id="sidebarTabs">
-                    <button class="sidebar-tab active" data-tab="files">📂 檔案</button>
-                    <button class="sidebar-tab" data-tab="style">🎨 樣式</button>
-                    <button class="sidebar-tab" data-tab="axis">📐 座標軸</button>
-                    <button class="sidebar-tab" data-tab="peak">⛰️ 峰值</button>
-                    <button class="sidebar-tab" data-tab="limit">🚦 規格線</button>
-                    <button class="sidebar-tab" data-tab="save">💾 另存</button>
+                    <button class="sidebar-tab active" data-tab="files"><svg class="icon"><use href="#i-files"/></svg>檔案</button>
+                    <button class="sidebar-tab" data-tab="style"><svg class="icon"><use href="#i-palette"/></svg>樣式</button>
+                    <button class="sidebar-tab" data-tab="axis"><svg class="icon"><use href="#i-ruler"/></svg>座標軸</button>
+                    <button class="sidebar-tab" data-tab="peak"><svg class="icon"><use href="#i-mountain"/></svg>峰值</button>
+                    <button class="sidebar-tab" data-tab="limit"><svg class="icon"><use href="#i-badge-check"/></svg>規格線</button>
                 </div>
                 <!-- 已載入檔案 -->
                 <div class="sidebar-section" data-tab="files">
-                    <h3>📂 已載入檔案</h3>
+                    <h3><svg class="icon"><use href="#i-files"/></svg> 已載入檔案</h3>
                     <div id="fileList"></div>
                     <div class="btn-row">
                         <button class="small-btn gray" onclick="clearAllData()">全部移除</button>
@@ -758,7 +593,7 @@
 
                 <!-- 曲線設定 -->
                 <div class="sidebar-section" data-tab="style">
-                    <h3>🎨 曲線設定（顏色／線型／顯示）</h3>
+                    <h3><svg class="icon"><use href="#i-palette"/></svg> 曲線設定（顏色／線型／顯示）</h3>
                     <div class="btn-row" style="margin-top: 0; margin-bottom: 6px;">
                         <button class="small-btn" onclick="setAllVisible(true)">全部顯示</button>
                         <button class="small-btn gray" onclick="setAllVisible(false)">全部隱藏</button>
@@ -769,7 +604,7 @@
 
                 <!-- Hover 模式控制 -->
                 <div class="sidebar-section" data-tab="axis">
-                    <h3>🎯 滑鼠懸停模式</h3>
+                    <h3><svg class="icon"><use href="#i-mouse-pointer-2"/></svg> 滑鼠懸停模式</h3>
                     <div class="hover-control">
                         <div class="hover-buttons">
                             <button id="hoverClosest" class="hover-button active" onclick="setHoverMode('closest')">最近數據</button>
@@ -782,7 +617,7 @@
 
                 <!-- 座標軸類型 -->
                 <div class="sidebar-section" data-tab="axis">
-                    <h3>📐 座標軸類型與範圍</h3>
+                    <h3><svg class="icon"><use href="#i-ruler"/></svg> 座標軸類型與範圍</h3>
                     <div class="axis-row">
                         <label>X 軸</label>
                         <button id="xLinear" class="hover-button active" onclick="setAxisScale('x', 'linear')">線性</button>
@@ -813,7 +648,7 @@
 
                 <!-- 峰值／谷值 -->
                 <div class="sidebar-section" data-tab="peak">
-                    <h3>⛰️ 自動找峰值／谷值</h3>
+                    <h3><svg class="icon"><use href="#i-mountain"/></svg> 自動找峰值／谷值</h3>
                     <div class="form-grid">
                         <label for="peakTarget">曲線</label>
                         <select id="peakTarget"></select>
@@ -839,7 +674,7 @@
 
                 <!-- 規格線 -->
                 <div class="sidebar-section" data-tab="limit">
-                    <h3>🚦 規格線（Limit line）與 Pass/Fail</h3>
+                    <h3><svg class="icon"><use href="#i-badge-check"/></svg> 規格線（Limit line）與 Pass/Fail</h3>
                     <div class="form-grid">
                         <label for="limitName">名稱</label>
                         <input type="text" id="limitName" placeholder="例: IL spec">
@@ -858,24 +693,13 @@
                     <div id="limitList" style="margin-top: 8px;"></div>
                     <div id="specRoleList" style="margin-top: 8px;"></div>
                 </div>
-
-                <!-- 另存檔案 -->
-                <div class="sidebar-section" data-tab="save">
-                    <h3>💾 另存檔案</h3>
-                    <button class="apply-btn" id="saveHTML" style="background: #28a745;">另存為 HTML</button>
-                    <button class="apply-btn" id="saveJPG" style="background: #17a2b8; margin-top: 5px;">另存為 JPG</button>
-                    <div id="saveStatus" style="font-size: 0.85em; color: #666; margin-top: 10px; min-height: 20px;"></div>
-                </div>
             </div>
 
             <div class="chart-container">
                 <div id="plotContainer">
                     <div class="empty-state" id="emptyState">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                            <path d="M3 10h18M3 14h18"/>
-                        </svg>
-                        <p>請選擇 CSV 檔案開始</p>
+                        <svg class="icon"><use href="#i-chart-line"/></svg>
+                        <p>點左上角「開啟 CSV」開始</p>
                     </div>
                     <div id="plotDiv"></div>
                 </div>
@@ -883,27 +707,24 @@
         </div>
 
         <!-- 結果區域 -->
-        <div id="markerTableContainer" style="margin-top: 30px; border-top: 2px solid #667eea; padding: 20px 30px;">
+        <div id="markerTableContainer">
             <div id="limitResultSection" class="result-section" style="display: none;"></div>
             <div id="peakResultSection" class="result-section" style="display: none;"></div>
 
-            <h3 style="color: #333; margin-bottom: 15px;">固定 Marker 數值表</h3>
+            <h3 class="section-title"><svg class="icon"><use href="#i-map-pin"/></svg> 固定 Marker 數值表</h3>
 
             <!-- 批量輸入 Marker 區域 -->
-            <div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px; margin-bottom: 20px; border: 1px solid #dee2e6;">
-                <h4 style="color: #333; margin-top: 0; margin-bottom: 10px; font-size: 14px;">批量新增 Marker</h4>
-                <div style="display: flex; gap: 10px; align-items: center;">
-                    <input type="text" id="batchMarkerInput" placeholder="例如: X:10,20,30 或 Y:-10,-20,-30"
-                           style="flex: 1; padding: 8px; border: 1px solid #ced4da; border-radius: 3px; font-size: 13px;">
-                    <button onclick="addBatchMarkers()" style="padding: 8px 16px; background-color: #28a745; color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 13px; white-space: nowrap;">新增 Marker</button>
+            <div class="batch-box">
+                <h4>批量新增 Marker</h4>
+                <div class="row">
+                    <input type="text" id="batchMarkerInput" placeholder="例如: X:10,20,30 或 Y:-10,-20,-30">
+                    <button class="small-btn" onclick="addBatchMarkers()"><svg class="icon"><use href="#i-circle-plus"/></svg> 新增 Marker</button>
                 </div>
-                <div style="font-size: 11px; color: #666; margin-top: 5px;">
-                    格式說明：輸入 "X:值1,值2,值3" 新增 X Marker，或 "Y:值1,值2,值3" 新增 Y Marker（X 值可用 SI 前綴，例：X:1G,2.5G）
-                </div>
+                <div class="hint">格式說明：輸入 "X:值1,值2,值3" 新增 X Marker，或 "Y:值1,值2,值3" 新增 Y Marker（X 值可用 SI 前綴，例：X:1G,2.5G）</div>
             </div>
 
             <div id="markerTableContent" style="overflow-x: auto;">
-                <div style="color: #666; font-size: 14px; padding: 20px; text-align: center;">尚未新增任何 Marker</div>
+                <div class="hint" style="font-size: 13px; padding: 16px; text-align: center;">尚未新增任何 Marker：在圖上點一下，或用上方批量新增</div>
             </div>
         </div>
     </div>
@@ -914,12 +735,12 @@
     <div id="helpModal" class="modal">
         <div class="modal-content">
             <div class="modal-header">
-                <h2>📚 使用說明</h2>
-                <button class="close-button" onclick="closeHelpModal()">×</button>
+                <h2><svg class="icon"><use href="#i-book-open"/></svg> 使用說明</h2>
+                <button class="close-button" onclick="closeHelpModal()" title="關閉"><svg class="icon"><use href="#i-x"/></svg></button>
             </div>
             <div class="modal-body">
                 <div class="help-section">
-                    <h3>📁 CSV 檔案格式要求</h3>
+                    <h3><svg class="icon"><use href="#i-file-text"/></svg> CSV 檔案格式要求</h3>
                     <p>CSV 檔案應包含：</p>
                     <ul>
                         <li>第一列為標題列（表頭）</li>
@@ -933,7 +754,7 @@
                 </div>
 
                 <div class="help-section">
-                    <h3>📂 多檔疊圖</h3>
+                    <h3><svg class="icon"><use href="#i-files"/></svg> 多檔疊圖</h3>
                     <ul>
                         <li><strong>開啟 CSV：</strong>可一次選多個檔案，會取代目前的資料</li>
                         <li><strong>加入 CSV 疊圖：</strong>保留目前資料，再疊加新的檔案</li>
@@ -943,12 +764,12 @@
                 </div>
 
                 <div class="help-section">
-                    <h3>🎨 曲線設定</h3>
+                    <h3><svg class="icon"><use href="#i-palette"/></svg> 曲線設定</h3>
                     <p>左側「曲線設定」可勾選顯示／隱藏、挑顏色、選線型（實線、虛線、點線…）和線寬。點圖例也可以切換顯示，兩邊會同步。隱藏的曲線不會出現在 Marker、峰值與 Pass/Fail 結果中。</p>
                 </div>
 
                 <div class="help-section">
-                    <h3>⛰️ 自動找峰值／谷值</h3>
+                    <h3><svg class="icon"><use href="#i-mountain"/></svg> 自動找峰值／谷值</h3>
                     <ul>
                         <li><strong>最大值／最小值：</strong>每條曲線的全域極值</li>
                         <li><strong>峰值／谷值：</strong>局部極值，和 MATLAB findpeaks 類似；「最小突出量」可濾掉雜訊造成的小突起</li>
@@ -957,7 +778,7 @@
                 </div>
 
                 <div class="help-section">
-                    <h3>🚦 規格線與 Pass/Fail</h3>
+                    <h3><svg class="icon"><use href="#i-badge-check"/></svg> 規格線與 Pass/Fail</h3>
                     <ul>
                         <li><strong>下限：</strong>曲線數值必須 ≥ 規格（例如 Insertion loss 不可低於 -3 dB）</li>
                         <li><strong>上限：</strong>曲線數值必須 ≤ 規格（例如 Return loss 不可高於 -10 dB）</li>
@@ -968,7 +789,7 @@
                 </div>
 
                 <div class="help-section">
-                    <h3>📍 固定 Marker 功能</h3>
+                    <h3><svg class="icon"><use href="#i-map-pin"/></svg> 固定 Marker 功能</h3>
                     <p><strong>點擊圖表</strong>可以固定 Marker 標記：</p>
                     <ul>
                         <li><strong>普通點擊：</strong>移除現有 marker 或添加新 marker</li>
@@ -982,7 +803,7 @@
                 </div>
 
                 <div class="help-section">
-                    <h3>📊 結果表格（Marker／峰值／Pass-Fail）</h3>
+                    <h3><svg class="icon"><use href="#i-table-2"/></svg> 結果表格（Marker／峰值／Pass-Fail）</h3>
                     <ul>
                         <li><strong>複製表格：</strong>複製後可直接貼到 Excel（以 Tab 分隔）</li>
                         <li><strong>匯出 CSV：</strong>下載成 CSV 檔，Excel 開啟中文不會亂碼</li>
@@ -992,12 +813,12 @@
                 </div>
 
                 <div class="help-section">
-                    <h3>✏️ 編輯圖表標題</h3>
+                    <h3><svg class="icon"><use href="#i-pencil"/></svg> 編輯圖表標題</h3>
                     <p><strong>雙擊</strong>圖表上方的標題即可進行編輯，按 Enter 或點擊其他地方完成編輯。</p>
                 </div>
 
                 <div class="help-section">
-                    <h3>🎯 滑鼠懸停模式</h3>
+                    <h3><svg class="icon"><use href="#i-mouse-pointer-2"/></svg> 滑鼠懸停模式</h3>
                     <ul>
                         <li><strong>最近數據：</strong>顯示游標最近的數據點資訊</li>
                         <li><strong>X Marker：</strong>顯示垂直參考線和 Y 值</li>
@@ -1007,7 +828,7 @@
                 </div>
 
                 <div class="help-section">
-                    <h3>📐 座標軸類型與範圍</h3>
+                    <h3><svg class="icon"><use href="#i-ruler"/></svg> 座標軸類型與範圍</h3>
                     <p>X／Y 軸可各自切換線性或對數。範圍輸入支援 SI 前綴：</p>
                     <ul>
                         <li><code>G</code> = 10⁹、<code>M</code> = 10⁶、<code>k</code> = 10³</li>
@@ -1019,7 +840,7 @@
                 </div>
 
                 <div class="help-section">
-                    <h3>💾 儲存圖表</h3>
+                    <h3><svg class="icon"><use href="#i-save"/></svg> 儲存圖表</h3>
                     <ul>
                         <li><strong>另存為 HTML：</strong>保存所有檔案資料、曲線樣式、Marker、規格線和峰值設定，之後用瀏覽器開啟可繼續操作（需要網路載入 Plotly）</li>
                         <li><strong>另存為 JPG：</strong>將圖表匯出為靜態圖片（1280x720 解析度），會自動加上圖表標題</li>
@@ -1027,7 +848,7 @@
                 </div>
 
                 <div class="help-section">
-                    <h3>🖱️ 圖表互動功能</h3>
+                    <h3><svg class="icon"><use href="#i-mouse-pointer-2"/></svg> 圖表互動功能</h3>
                     <ul>
                         <li><strong>縮放：</strong>用滑鼠拖曳選取區域進行縮放</li>
                         <li><strong>重設視圖：</strong>雙擊圖表恢復初始視圖</li>
@@ -1054,8 +875,7 @@
         const xMax = document.getElementById('xMax');
         const yMin = document.getElementById('yMin');
         const yMax = document.getElementById('yMax');
-        const saveStatus = document.getElementById('saveStatus');
-
+        
         // 曲線預設顏色（Plotly 預設色 + 延伸色）
         const PALETTE = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22', '#17becf',
                          '#393b79', '#e6550d', '#31a354', '#843c39', '#7b4173', '#3182bd', '#fd8d3c', '#74c476', '#9e9ac8', '#636363'];
@@ -1143,6 +963,7 @@
         setSidebarTab('files');
 
         // ===== 小工具 =====
+        function icon(name) { return '<svg class="icon"><use href="#i-' + name + '"/></svg>'; }
         function escapeHtml(text) {
             return String(text)
                 .replace(/&/g, '&amp;')
@@ -1415,7 +1236,7 @@
             opts = opts || {};
             const hasData = state.datasets.length > 0;
 
-            document.getElementById('addFileWrapper').style.display = hasData ? 'inline-block' : 'none';
+            document.getElementById('addFileWrapper').style.display = hasData ? 'inline-flex' : 'none';
             if (opts.panels) renderSidePanels();
 
             if (!hasData) {
@@ -1633,13 +1454,14 @@
             const el = document.getElementById('fileList');
             if (!state.datasets.length) { el.innerHTML = '<div class="hint">尚未載入檔案</div>'; return; }
             el.innerHTML = state.datasets.map(ds =>
-                '<div class="file-row"><span class="name" title="' + escapeHtml(ds.fileName) + '">📄 ' + escapeHtml(ds.fileName) +
+                '<div class="file-row"><span class="name" title="' + escapeHtml(ds.fileName) + '">' + icon('file-text') + escapeHtml(ds.fileName) +
                 ' <span style="color:#999">(' + ds.columns.length + ' 條, ' + ds.x.length + ' 點)</span></span>' +
-                '<button class="small-btn red" data-remove-ds="' + ds.id + '">移除</button></div>'
+                '<button class="small-btn red" data-remove-ds="' + ds.id + '" title="移除此檔案">' + icon('trash-2') + '</button></div>'
             ).join('');
         }
         document.getElementById('fileList').addEventListener('click', function(e) {
-            const id = e.target.getAttribute('data-remove-ds');
+            const btn = e.target.closest('[data-remove-ds]');
+            const id = btn && btn.getAttribute('data-remove-ds');
             if (id) removeDataset(id);
         });
 
@@ -2042,7 +1864,7 @@
                 const desc = l.constant !== null ? 'Y = ' + fmt(l.constant) : l.points.map(p => '(' + fmt(p[0]) + ', ' + fmt(p[1]) + ')').join(' → ');
                 return '<div class="limit-row"><span class="name" title="' + escapeHtml(desc) + '"><b>' + escapeHtml(l.name) + '</b> ' +
                     (l.type === 'upper' ? '上限' : '下限') + '：' + escapeHtml(desc) + '</span>' +
-                    '<button class="small-btn red" data-remove-limit="' + l.id + '">刪除</button></div>';
+                    '<button class="small-btn red" data-remove-limit="' + l.id + '" title="刪除此規格線">' + icon('trash-2') + '</button></div>';
             }).join('');
 
             const specEl = document.getElementById('specRoleList');
@@ -2059,7 +1881,8 @@
             }).join('');
         }
         document.getElementById('limitList').addEventListener('click', function(e) {
-            const id = e.target.getAttribute('data-remove-limit');
+            const btn = e.target.closest('[data-remove-limit]');
+            const id = btn && btn.getAttribute('data-remove-limit');
             if (id) removeLimit(id);
         });
         document.getElementById('specRoleList').addEventListener('change', function(e) {
@@ -2156,8 +1979,8 @@
         // ===== 結果表格（Marker／峰值／Pass-Fail）＋ 複製／匯出 =====
         function toolbarButtons(kind) {
             return '<div class="btn-row" style="margin-top:0">' +
-                '<button class="small-btn teal" onclick="copyTable(\'' + kind + '\')">📋 複製表格</button>' +
-                '<button class="small-btn green" onclick="exportTable(\'' + kind + '\')">⬇️ 匯出 CSV</button>' +
+                '<button class="small-btn teal" onclick="copyTable(\'' + kind + '\')">' + icon('copy') + '複製表格</button>' +
+                '<button class="small-btn green" onclick="exportTable(\'' + kind + '\')">' + icon('download') + '匯出 CSV</button>' +
                 '</div>';
         }
 
@@ -2170,10 +1993,15 @@
         function renderLimitResults() {
             const sec = document.getElementById('limitResultSection');
             const res = lastRender.limitResults;
+            const tv = document.getElementById('toolbarVerdict');
+            const sumNow = lastRender.limitSummary;
+            tv.style.display = sumNow ? 'inline-block' : 'none';
+            tv.className = 'verdict ' + (sumNow ? sumNow.toLowerCase() : '');
+            tv.textContent = sumNow ? '規格判定：' + sumNow : '';
             if (!res.length) { sec.style.display = 'none'; sec.innerHTML = ''; return; }
             sec.style.display = 'block';
             const sum = lastRender.limitSummary;
-            let html = '<div class="table-toolbar"><h4>規格判定結果 ' +
+            let html = '<div class="table-toolbar"><h4>' + icon('badge-check') + '規格判定結果 ' +
                 (sum ? '<span class="verdict ' + sum.toLowerCase() + '">整體 ' + sum + '</span>' : '') + '</h4>' + toolbarButtons('limit') + '</div>';
             html += '<div style="overflow-x:auto"><table class="marker-table"><thead><tr>' +
                 '<th>曲線</th><th>規格</th><th>類型</th><th>判定</th><th>最差餘量<br><span style="font-size:10px;font-weight:normal">(負數＝超出)</span></th><th>最差位置 X</th><th>該點 Y</th><th>超出點數／檢查點數</th>' +
@@ -2197,7 +2025,7 @@
             const peaks = lastRender.peaks;
             if (!state.peakConfig || !peaks.length) { sec.style.display = 'none'; sec.innerHTML = ''; return; }
             sec.style.display = 'block';
-            let html = '<div class="table-toolbar"><h4>峰值／谷值結果</h4>' + toolbarButtons('peak') + '</div>';
+            let html = '<div class="table-toolbar"><h4>' + icon('mountain') + '峰值／谷值結果</h4>' + toolbarButtons('peak') + '</div>';
             html += '<div style="overflow-x:auto"><table class="marker-table"><thead><tr>' +
                 '<th>曲線</th><th>類型</th><th>X</th><th>Y</th><th>突出量</th></tr></thead><tbody>';
             peaks.forEach(p => {
@@ -2214,15 +2042,15 @@
             const tableContent = document.getElementById('markerTableContent');
             const markers = lastRender.markers;
             if (!markers.length) {
-                tableContent.innerHTML = '<div style="color: #666; font-size: 14px; padding: 20px; text-align: center;">尚未新增任何 Marker</div>';
+                tableContent.innerHTML = '<div class="hint" style="font-size: 13px; padding: 16px; text-align: center;">尚未新增任何 Marker：在圖上點一下，或用上方批量新增</div>';
                 return;
             }
             const sortIcon = state.sortMode === 'desc' ? '↓ 大→小' : state.sortMode === 'asc' ? '↑ 小→大' : '= 圖例順序';
-            let html = '<div class="table-toolbar"><h4>數值表</h4><div class="btn-row" style="margin-top:0">' +
-                '<button class="small-btn teal" onclick="toggleGlobalSortMode()" title="切換排序模式">' + sortIcon + '</button>' +
-                '<button class="small-btn teal" onclick="copyTable(\'marker\')">📋 複製表格</button>' +
-                '<button class="small-btn green" onclick="exportTable(\'marker\')">⬇️ 匯出 CSV</button>' +
-                '<button class="small-btn red" onclick="clearAllMarkers()">清除所有 Marker</button>' +
+            let html = '<div class="table-toolbar"><h4>' + icon('table-2') + '數值表</h4><div class="btn-row" style="margin-top:0">' +
+                '<button class="small-btn teal" onclick="toggleGlobalSortMode()" title="切換排序模式">' + icon('arrow-up-down') + sortIcon.replace(/^[↓↑=] /, '') + '</button>' +
+                '<button class="small-btn teal" onclick="copyTable(\'marker\')">' + icon('copy') + '複製表格</button>' +
+                '<button class="small-btn green" onclick="exportTable(\'marker\')">' + icon('download') + '匯出 CSV</button>' +
+                '<button class="small-btn red" onclick="clearAllMarkers()">' + icon('trash-2') + '清除所有 Marker</button>' +
                 '</div></div>';
             html += '<table class="marker-table"><thead><tr>' +
                 '<th style="width: 80px;">Marker</th>' +
@@ -2236,7 +2064,7 @@
                 const rows = Math.max(pts.length, 1);
                 const head = '<td rowspan="' + rows + '" class="marker-header-cell" style="background-color: ' + color + '; color: white; text-align: center;">' + label + '</td>' +
                     '<td rowspan="' + rows + '" class="marker-header-cell" style="text-align: center; cursor: pointer;" ondblclick="editMarkerPosition(\'' + marker.id + '\')" title="雙擊編輯位置">' + fmt(marker.value) + '</td>';
-                const del = '<td rowspan="' + rows + '" style="text-align: center;"><button class="marker-delete-btn" onclick="removeFixedMarkerById(\'' + marker.id + '\')">刪除</button></td>';
+                const del = '<td rowspan="' + rows + '" style="text-align: center;"><button class="marker-delete-btn" onclick="removeFixedMarkerById(\'' + marker.id + '\')">' + icon('trash-2') + '刪除</button></td>';
                 if (!pts.length) {
                     html += '<tr>' + head + '<td colspan="2" style="color:#999">（沒有曲線通過此位置）</td>' + del + '</tr>';
                 }
@@ -2247,7 +2075,7 @@
                         (j === 0 ? del : '') + '</tr>';
                 });
                 if (i < markers.length - 1) {
-                    html += '<tr class="marker-separator"><td colspan="5" style="height: 3px; background-color: #333; padding: 0;"></td></tr>';
+                    html += '<tr class="marker-separator"><td colspan="5" style="height: 2px; background-color: #9ca3af; padding: 0;"></td></tr>';
                 }
             });
             html += '</tbody></table>';
@@ -2344,8 +2172,7 @@
             }
         }
         function updateSaveStatus(message) {
-            saveStatus.textContent = message;
-            setTimeout(() => { if (saveStatus.textContent === message) saveStatus.textContent = ''; }, 3000);
+            showToast(message);
         }
 
         // ===== 另存 JPG =====
