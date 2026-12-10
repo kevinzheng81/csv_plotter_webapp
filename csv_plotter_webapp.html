@@ -419,6 +419,9 @@
         }
         .marker-table tr:hover td { background-color: #f8fafc; }
         .marker-header-cell { font-weight: 700; vertical-align: middle; }
+        .limit-table th.grp-upper { background: #fff1f2; }
+        .limit-table th.grp-lower { background: #fff7ed; }
+        .limit-table td.grp-start { border-left: 2px solid #9ca3af; }
         .verdict {
             display: inline-block;
             padding: 2px 10px;
@@ -1963,7 +1966,7 @@
                         if (margin < 0) { fails++; failX.push(xv); failY.push(yv); }
                     }
                     results.push({
-                        trace: t.name, color: t.style.color, limit: lim.name, type: lim.type,
+                        key: t.key, trace: t.name, color: t.style.color, limit: lim.name, type: lim.type,
                         verdict: checked === 0 ? 'N/A' : (fails ? 'FAIL' : 'PASS'),
                         worstMargin: checked ? worst : null, worstX: worstX, worstY: worstY,
                         fails: fails, checked: checked
@@ -2001,23 +2004,73 @@
             if (!res.length) { sec.style.display = 'none'; sec.innerHTML = ''; return; }
             sec.style.display = 'block';
             const sum = lastRender.limitSummary;
+            const g = groupLimitResults(res);
+            const badge = v => '<span class="verdict ' + (v === 'PASS' ? 'pass' : v === 'FAIL' ? 'fail' : 'na') + '">' + v + '</span>';
+            const typeName = { upper: '上限（數值 ≤ 規格）', lower: '下限（數值 ≥ 規格）' };
             let html = '<div class="table-toolbar"><h4>' + icon('badge-check') + '規格判定結果 ' +
                 (sum ? '<span class="verdict ' + sum.toLowerCase() + '">整體 ' + sum + '</span>' : '') + '</h4>' + toolbarButtons('limit') + '</div>';
-            html += '<div style="overflow-x:auto"><table class="marker-table"><thead><tr>' +
-                '<th>曲線</th><th>規格</th><th>類型</th><th>判定</th><th>最差餘量<br><span style="font-size:10px;font-weight:normal">(負數＝超出)</span></th><th>最差位置 X</th><th>該點 Y</th><th>超出點數／檢查點數</th>' +
-                '</tr></thead><tbody>';
-            res.forEach(r => {
-                const cls = r.verdict === 'PASS' ? 'pass' : r.verdict === 'FAIL' ? 'fail' : 'na';
+            html += '<div style="overflow-x:auto"><table class="marker-table limit-table"><thead><tr>' +
+                '<th rowspan="2">曲線</th><th rowspan="2">整體</th>';
+            g.types.forEach(tp => { html += '<th colspan="5" class="grp-' + tp + '">' + typeName[tp] + '</th>'; });
+            html += '</tr><tr>';
+            g.types.forEach(tp => {
+                html += '<th class="grp-' + tp + '">判定</th><th class="grp-' + tp + '">規格</th>' +
+                    '<th class="grp-' + tp + '">最差餘量<br><span style="font-size:10px;font-weight:normal">(負數＝超出)</span></th>' +
+                    '<th class="grp-' + tp + '">最差位置 X</th><th class="grp-' + tp + '">超出／檢查點數</th>';
+            });
+            html += '</tr></thead><tbody>';
+            g.rows.forEach(r => {
                 html += '<tr><td style="border-left: 3px solid ' + escapeHtml(r.color) + ';">' + escapeHtml(r.trace) + '</td>' +
-                    '<td>' + escapeHtml(r.limit) + '</td><td>' + (r.type === 'upper' ? '上限' : '下限') + '</td>' +
-                    '<td style="text-align:center"><span class="verdict ' + cls + '">' + r.verdict + '</span></td>' +
-                    '<td style="font-family:monospace">' + fmt(r.worstMargin) + '</td>' +
-                    '<td style="font-family:monospace">' + fmt(r.worstX) + '</td>' +
-                    '<td style="font-family:monospace">' + fmt(r.worstY) + '</td>' +
-                    '<td style="text-align:center">' + r.fails + ' / ' + r.checked + '</td></tr>';
+                    '<td style="text-align:center">' + badge(r.overall) + '</td>';
+                g.types.forEach(tp => {
+                    const c = r[tp];
+                    const first = ' class="grp-start"';
+                    if (!c) { html += '<td' + first + ' colspan="5" style="text-align:center;color:#9ca3af">—（未套用）</td>'; return; }
+                    html += '<td' + first + ' style="text-align:center">' + badge(c.verdict) + '</td>' +
+                        '<td>' + escapeHtml(c.limits.join('、')) + '</td>' +
+                        '<td style="font-family:monospace">' + fmt(c.worstMargin) + '</td>' +
+                        '<td style="font-family:monospace">' + fmt(c.worstX) + '</td>' +
+                        '<td style="text-align:center">' + c.counts.join('、') + '</td>';
+                });
+                html += '</tr>';
             });
             html += '</tbody></table></div>';
             sec.innerHTML = html;
+        }
+
+        // 把判定結果整理成「每條曲線一列」，上限、下限各自合併
+        // （同類型有多條規格時：任一條 FAIL 就是 FAIL，餘量取最差的那條）
+        function groupLimitResults(results) {
+            const order = [];
+            const byKey = {};
+            const types = [];
+            results.forEach(r => {
+                if (types.indexOf(r.type) < 0) types.push(r.type);
+                if (!byKey[r.key]) { byKey[r.key] = { key: r.key, trace: r.trace, color: r.color, upper: null, lower: null }; order.push(r.key); }
+                const row = byKey[r.key];
+                let c = row[r.type];
+                if (!c) c = row[r.type] = { verdict: 'N/A', limits: [], worstMargin: null, worstX: null, worstY: null, fails: 0, checked: 0, counts: [] };
+                c.limits.push(r.limit);
+                c.fails += r.fails;
+                c.checked += r.checked;
+                c.counts.push(r.fails + ' / ' + r.checked);   // 每條規格各自的「超出／檢查點數」
+                if (r.verdict === 'FAIL' || (r.verdict === 'PASS' && c.verdict === 'N/A')) c.verdict = r.verdict;
+                if (r.worstMargin !== null && (c.worstMargin === null || r.worstMargin < c.worstMargin)) {
+                    c.worstMargin = r.worstMargin; c.worstX = r.worstX; c.worstY = r.worstY;
+                }
+            });
+            // 上限在前、下限在後
+            types.sort((a, b) => (a === 'upper' ? 0 : 1) - (b === 'upper' ? 0 : 1));
+            // 依曲線在圖例中的順序排列
+            const legendOrder = lastRender.dataTraces.map(t => t.key);
+            order.sort((a, b) => legendOrder.indexOf(a) - legendOrder.indexOf(b));
+            const rows = order.map(k => {
+                const row = byKey[k];
+                const vs = [row.upper, row.lower].filter(Boolean).map(c => c.verdict);
+                row.overall = vs.indexOf('FAIL') >= 0 ? 'FAIL' : vs.indexOf('PASS') >= 0 ? 'PASS' : 'N/A';
+                return row;
+            });
+            return { types, rows };
         }
 
         function renderPeakResults() {
@@ -2099,9 +2152,21 @@
                 return rows;
             }
             if (kind === 'limit') {
-                const rows = [['曲線', '規格', '類型', '判定', '最差餘量', '最差位置X', '該點Y', '超出點數', '檢查點數']];
-                lastRender.limitResults.forEach(r => rows.push([r.trace, r.limit, r.type === 'upper' ? '上限' : '下限', r.verdict,
-                    r.worstMargin === null ? '' : r.worstMargin, r.worstX === null ? '' : r.worstX, r.worstY === null ? '' : r.worstY, r.fails, r.checked]));
+                const g = groupLimitResults(lastRender.limitResults);
+                const tn = { upper: '上限', lower: '下限' };
+                const head = ['曲線', '整體判定'];
+                g.types.forEach(tp => head.push(tn[tp] + '判定', tn[tp] + '規格', tn[tp] + '最差餘量', tn[tp] + '最差位置X', tn[tp] + '該點Y', tn[tp] + '超出／檢查點數'));
+                const rows = [head];
+                const blank = v => v === null ? '' : v;
+                g.rows.forEach(r => {
+                    const row = [r.trace, r.overall];
+                    g.types.forEach(tp => {
+                        const c = r[tp];
+                        if (!c) row.push('', '', '', '', '', '');
+                        else row.push(c.verdict, c.limits.join('、'), blank(c.worstMargin), blank(c.worstX), blank(c.worstY), c.counts.join('、'));
+                    });
+                    rows.push(row);
+                });
                 return rows;
             }
             return [];
