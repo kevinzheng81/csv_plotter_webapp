@@ -125,6 +125,7 @@
         .title-container {
             padding: 15px 30px 0 30px;
             text-align: center;
+            white-space: nowrap;
         }
 
         #chartTitle {
@@ -1387,6 +1388,7 @@
                 fileInfo.classList.remove('active');
                 lastRender = { dataTraces: [], plotKeys: [], markers: [], limitResults: [], limitSummary: null, peaks: [] };
                 renderResultTables();
+                alignTitleToPlot();
                 return Promise.resolve();
             }
 
@@ -1532,10 +1534,29 @@
                     attachPlotListeners();
                     plotListenersAttached = true;
                 }
+                alignTitleToPlot();
             });
         }
 
+        // 讓標題對齊「圖表繪圖區」置中，而不是整個頁面置中
+        const titleContainer = document.querySelector('.title-container');
+        function alignTitleToPlot() {
+            const area = plotDiv.querySelector('.nsewdrag');   // Plotly 的繪圖區（座標軸框起來的範圍）
+            if (!dataLoaded || !area) {
+                titleContainer.style.paddingLeft = '';
+                titleContainer.style.paddingRight = '';
+                return;
+            }
+            const a = area.getBoundingClientRect();
+            const t = titleContainer.getBoundingClientRect();
+            if (!a.width || !t.width) return;
+            titleContainer.style.paddingLeft = Math.max(0, a.left - t.left) + 'px';
+            titleContainer.style.paddingRight = Math.max(0, t.right - a.right) + 'px';
+        }
+        window.addEventListener('resize', () => requestAnimationFrame(alignTitleToPlot));
+
         function attachPlotListeners() {
+            plotDiv.on('plotly_afterplot', alignTitleToPlot);
             // 點圖新增／移除 Marker
             plotDiv.on('plotly_click', function(data) {
                 if (!data.points || !data.points.length) return;
@@ -2298,7 +2319,7 @@
             const filename = (state.fileName || 'chart') + '_' + timestamp;
             const currentTitle = chartTitle.textContent || state.fileName || '圖表';
             Plotly.relayout(plotDiv, {
-                title: { text: escapeHtml(currentTitle), font: { size: 20, color: '#333', family: 'Arial, sans-serif' }, x: 0.5, xanchor: 'center' }
+                title: { text: escapeHtml(currentTitle), font: { size: 20, color: '#333', family: 'Arial, sans-serif' }, xref: 'paper', x: 0.5, xanchor: 'center' }
             }).then(() => Plotly.downloadImage(plotDiv, { format: 'jpeg', width: 1280, height: 720, filename: filename }))
               .then(() => Plotly.relayout(plotDiv, { title: { text: '' } }))
               .then(() => updateSaveStatus('JPG 圖片已成功保存：' + filename + '.jpeg'))
