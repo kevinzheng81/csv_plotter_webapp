@@ -172,7 +172,7 @@
             padding: 20px;
             border-right: 1px solid #dee2e6;
             display: none;
-            max-height: calc(100vh - 300px);
+            max-height: 760px;
             overflow-y: auto;
         }
 
@@ -551,21 +551,50 @@
         }
 
         /* ===== 新增功能樣式 ===== */
-        details.sidebar-section > summary {
-            font-size: 1em;
-            font-weight: bold;
-            color: #333;
+        /* 側邊欄分頁：一次只顯示一組設定 */
+        .sidebar-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-bottom: 15px;
+            position: sticky;
+            top: -20px;
+            background: #f8f9fa;
+            padding: 4px 0 8px;
+            z-index: 5;
+        }
+        .sidebar-tab {
+            padding: 8px 4px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 6px;
             cursor: pointer;
-            padding-bottom: 8px;
-            border-bottom: 2px solid #667eea;
-            margin-bottom: 12px;
-            list-style-position: inside;
+            font-weight: bold;
+            font-size: 0.85em;
+            white-space: nowrap;
         }
-        details.sidebar-section:not([open]) > summary {
-            margin-bottom: 0;
-            border-bottom: none;
-            padding-bottom: 0;
+        .sidebar-tab:hover { background: #f0f0ff; }
+        .sidebar-tab.active { background: #667eea; color: white; }
+        .sidebar-section[data-tab] { display: none; }
+        .axis-row {
+            display: grid;
+            grid-template-columns: 40px 1fr 1fr;
+            gap: 6px;
+            align-items: center;
+            margin-bottom: 6px;
+            font-size: 0.9em;
         }
+        .axis-row label { font-weight: bold; color: #555; }
+        .axis-row input {
+            width: 100%;
+            min-width: 0;
+            padding: 6px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 0.85em;
+        }
+        .sidebar-section[data-tab].tab-active { display: block; }
         .small-btn {
             padding: 6px 10px;
             border: none;
@@ -710,29 +739,37 @@
 
         <div class="main-content">
             <div class="sidebar" id="sidebar">
+                <div class="sidebar-tabs" id="sidebarTabs">
+                    <button class="sidebar-tab active" data-tab="files">📂 檔案</button>
+                    <button class="sidebar-tab" data-tab="style">🎨 樣式</button>
+                    <button class="sidebar-tab" data-tab="axis">📐 座標軸</button>
+                    <button class="sidebar-tab" data-tab="peak">⛰️ 峰值</button>
+                    <button class="sidebar-tab" data-tab="limit">🚦 規格線</button>
+                    <button class="sidebar-tab" data-tab="save">💾 另存</button>
+                </div>
                 <!-- 已載入檔案 -->
-                <details class="sidebar-section" open>
-                    <summary>📂 已載入檔案</summary>
+                <div class="sidebar-section" data-tab="files">
+                    <h3>📂 已載入檔案</h3>
                     <div id="fileList"></div>
                     <div class="btn-row">
                         <button class="small-btn gray" onclick="clearAllData()">全部移除</button>
                     </div>
-                </details>
+                </div>
 
                 <!-- 曲線設定 -->
-                <details class="sidebar-section" open>
-                    <summary>🎨 曲線設定（顏色／線型／顯示）</summary>
+                <div class="sidebar-section" data-tab="style">
+                    <h3>🎨 曲線設定（顏色／線型／顯示）</h3>
                     <div class="btn-row" style="margin-top: 0; margin-bottom: 6px;">
                         <button class="small-btn" onclick="setAllVisible(true)">全部顯示</button>
                         <button class="small-btn gray" onclick="setAllVisible(false)">全部隱藏</button>
                         <button class="small-btn teal" onclick="styleByFile()" title="同名欄位使用相同顏色，不同檔案用不同線型，方便疊圖比較">依檔案分線型</button>
                     </div>
                     <div id="traceList"></div>
-                </details>
+                </div>
 
                 <!-- Hover 模式控制 -->
-                <details class="sidebar-section" open>
-                    <summary>🎯 滑鼠懸停模式</summary>
+                <div class="sidebar-section" data-tab="axis">
+                    <h3>🎯 滑鼠懸停模式</h3>
                     <div class="hover-control">
                         <div class="hover-buttons">
                             <button id="hoverClosest" class="hover-button active" onclick="setHoverMode('closest')">最近數據</button>
@@ -741,51 +778,42 @@
                             <button id="hoverFalse" class="hover-button" onclick="setHoverMode(false)">關閉懸停</button>
                         </div>
                     </div>
-                </details>
+                </div>
 
                 <!-- 座標軸類型 -->
-                <details class="sidebar-section" open>
-                    <summary>📐 座標軸類型</summary>
-                    <div class="axis-control">
+                <div class="sidebar-section" data-tab="axis">
+                    <h3>📐 座標軸類型與範圍</h3>
+                    <div class="axis-row">
                         <label>X 軸</label>
-                        <div class="hover-buttons">
-                            <button id="xLinear" class="hover-button active" onclick="setAxisScale('x', 'linear')">線性</button>
-                            <button id="xLog" class="hover-button" onclick="setAxisScale('x', 'log')">對數</button>
-                        </div>
+                        <button id="xLinear" class="hover-button active" onclick="setAxisScale('x', 'linear')">線性</button>
+                        <button id="xLog" class="hover-button" onclick="setAxisScale('x', 'log')">對數</button>
                     </div>
-                    <div class="axis-control">
+                    <div class="axis-row">
+                        <label></label>
+                        <input type="text" id="xMin" placeholder="最小 (例: 1m)">
+                        <input type="text" id="xMax" placeholder="最大 (例: 5n)">
+                    </div>
+                    <div class="axis-row" style="margin-top: 10px;">
                         <label>Y 軸</label>
-                        <div class="hover-buttons">
-                            <button id="yLinear" class="hover-button active" onclick="setAxisScale('y', 'linear')">線性</button>
-                            <button id="yLog" class="hover-button" onclick="setAxisScale('y', 'log')">對數</button>
-                        </div>
+                        <button id="yLinear" class="hover-button active" onclick="setAxisScale('y', 'linear')">線性</button>
+                        <button id="yLog" class="hover-button" onclick="setAxisScale('y', 'log')">對數</button>
                     </div>
-                </details>
-
-                <!-- 軸範圍設定 -->
-                <details class="sidebar-section" open>
-                    <summary>📏 軸範圍設定</summary>
-                    <div class="axis-control">
-                        <label>X 軸範圍</label>
-                        <div class="range-inputs">
-                            <input type="text" id="xMin" placeholder="最小值 (例: 1m, 500u, 1.5n)">
-                            <input type="text" id="xMax" placeholder="最大值 (例: 10m, 2u, 5n)">
-                        </div>
+                    <div class="axis-row">
+                        <label></label>
+                        <input type="text" id="yMin" placeholder="最小值">
+                        <input type="text" id="yMax" placeholder="最大值">
                     </div>
-                    <div class="axis-control">
-                        <label>Y 軸範圍</label>
-                        <div class="range-inputs">
-                            <input type="text" id="yMin" placeholder="最小值">
-                            <input type="text" id="yMax" placeholder="最大值">
-                        </div>
+                    <div class="axis-row" style="margin-top: 10px;">
+                        <label></label>
+                        <button class="small-btn" id="applyRange" style="padding: 8px;">套用範圍</button>
+                        <button class="small-btn gray" id="resetRange" style="padding: 8px;">重設範圍</button>
                     </div>
-                    <button class="apply-btn" id="applyRange">套用範圍</button>
-                    <button class="apply-btn" id="resetRange" style="background: #6c757d; margin-top: 5px;">重設範圍</button>
-                </details>
+                    <div class="hint">範圍留白＝自動；可用 SI 前綴（G, M, k, m, u, n, p）</div>
+                </div>
 
                 <!-- 峰值／谷值 -->
-                <details class="sidebar-section" open>
-                    <summary>⛰️ 自動找峰值／谷值</summary>
+                <div class="sidebar-section" data-tab="peak">
+                    <h3>⛰️ 自動找峰值／谷值</h3>
                     <div class="form-grid">
                         <label for="peakTarget">曲線</label>
                         <select id="peakTarget"></select>
@@ -807,11 +835,11 @@
                         <button class="small-btn gray" onclick="clearPeaks()">清除</button>
                     </div>
                     <div class="hint">「峰值／谷值」的邏輯和 MATLAB 的 findpeaks 類似：「最小突出量」等於 MinPeakProminence，用來濾掉雜訊造成的小突起；「每條最多」等於 NPeaks（依高度排序）。</div>
-                </details>
+                </div>
 
                 <!-- 規格線 -->
-                <details class="sidebar-section" open>
-                    <summary>🚦 規格線（Limit line）與 Pass/Fail</summary>
+                <div class="sidebar-section" data-tab="limit">
+                    <h3>🚦 規格線（Limit line）與 Pass/Fail</h3>
                     <div class="form-grid">
                         <label for="limitName">名稱</label>
                         <input type="text" id="limitName" placeholder="例: IL spec">
@@ -829,15 +857,15 @@
                     <div class="hint">只填一個數字＝整段水平線；或填「X,Y; X,Y; …」多個轉折點，中間用直線連起來（類似 MATLAB interp1）。X 可用 SI 前綴，例：1G,-1; 10G,-3。</div>
                     <div id="limitList" style="margin-top: 8px;"></div>
                     <div id="specRoleList" style="margin-top: 8px;"></div>
-                </details>
+                </div>
 
                 <!-- 另存檔案 -->
-                <details class="sidebar-section" open>
-                    <summary>💾 另存檔案</summary>
+                <div class="sidebar-section" data-tab="save">
+                    <h3>💾 另存檔案</h3>
                     <button class="apply-btn" id="saveHTML" style="background: #28a745;">另存為 HTML</button>
                     <button class="apply-btn" id="saveJPG" style="background: #17a2b8; margin-top: 5px;">另存為 JPG</button>
                     <div id="saveStatus" style="font-size: 0.85em; color: #666; margin-top: 10px; min-height: 20px;"></div>
-                </details>
+                </div>
             </div>
 
             <div class="chart-container">
@@ -1101,6 +1129,18 @@
             titleInput.value = text;
             chartTitle.style.display = 'inline-block';
         }
+
+        // ===== 側邊欄分頁 =====
+        function setSidebarTab(name) {
+            document.querySelectorAll('#sidebarTabs .sidebar-tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === name));
+            document.querySelectorAll('#sidebar .sidebar-section[data-tab]').forEach(sec => sec.classList.toggle('tab-active', sec.getAttribute('data-tab') === name));
+            sidebar.scrollTop = 0;
+        }
+        document.getElementById('sidebarTabs').addEventListener('click', function(e) {
+            const btn = e.target.closest('.sidebar-tab');
+            if (btn) setSidebarTab(btn.getAttribute('data-tab'));
+        });
+        setSidebarTab('files');
 
         // ===== 小工具 =====
         function escapeHtml(text) {
